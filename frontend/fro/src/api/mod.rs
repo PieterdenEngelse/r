@@ -2,6 +2,8 @@
 //! themselves: one module knows the paths and the response shapes.
 use serde::Deserialize;
 
+pub mod install;
+
 /// Absolute URL for a backend path, against the page's own origin.
 ///
 /// reqwest on wasm rejects a relative URL ("builder error"). The backend
@@ -27,6 +29,51 @@ pub struct Health {
 
 pub async fn health() -> Result<Health, String> {
     get_json("/api/health").await
+}
+
+/// GET /api/rstudio. Mirrors the backend's json! in
+/// backend/src/api/mod.rs - change the two together.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Rstudio {
+    pub installed: Option<bool>,
+    pub path: Option<String>,
+}
+
+pub async fn rstudio() -> Result<Rstudio, String> {
+    get_json("/api/rstudio").await
+}
+
+/// POST /api/rstudio/start's answer.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Started {
+    pub started: Option<bool>,
+    pub error: Option<String>,
+}
+
+/// Ask the backend to start RStudio. Err when it did not start, with the
+/// backend's reason when it gave one.
+pub async fn start_rstudio() -> Result<(), String> {
+    let res = reqwest::Client::new()
+        .post(api_url("/api/rstudio/start"))
+        // JSON, not a form: the backend requires it (see rstudio_start).
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .body("{}")
+        .send()
+        .await
+        .map_err(|e| format!("backend not reachable: {e}"))?;
+    let status = res.status();
+    match res.json::<Started>().await {
+        Ok(Started {
+            started: Some(true),
+            ..
+        }) => Ok(()),
+        Ok(s) => Err(s
+            .error
+            .unwrap_or_else(|| format!("RStudio did not start ({status})"))),
+        Err(_) => Err(format!(
+            "backend not running - /api/rstudio/start answered {status} (is `just run` up on :3400?)"
+        )),
+    }
 }
 
 /// GET a backend path and parse its JSON body, whatever the status - the

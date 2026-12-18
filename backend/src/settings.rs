@@ -23,6 +23,11 @@ pub const SETTINGS: &[Setting] = &[
         default: None,
         help: "Directory holding the built web bundle (index.html). Unset: web/ beside the program, where `just deploy` puts it; without one there, API only.",
     },
+    Setting {
+        name: "R_APP_RSTUDIO_BIN",
+        default: Some("rstudio"),
+        help: "RStudio program the Rstudio page starts: a name looked up on PATH, or a full path.",
+    },
 ];
 
 /// The value of a registered setting: the environment, else its default.

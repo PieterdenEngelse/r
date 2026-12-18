@@ -1,0 +1,16 @@
+# The tarball's user unit: install.sh puts it in ~/.config/systemd/user/.
+# Same place as the repo's systemd/r.service (what `just deploy` uses),
+# without EnvironmentFile=: r-backend reads ~/.config/r/env itself.
+[Unit]
+Description=r web app (loopback only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/lib/r/r-backend
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

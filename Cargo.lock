@@ -2197,6 +2197,7 @@ dependencies = [
  "tower-http 0.7.1",
  "tracing",
  "tracing-subscriber",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2224,6 +2225,7 @@ version = "0.1.0"
 dependencies = [
  "dioxus",
  "dioxus-router",
+ "gloo-timers",
  "reqwest",
  "serde",
  "serde_json",

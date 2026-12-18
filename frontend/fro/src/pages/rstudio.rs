@@ -1,6 +1,7 @@
 //! RStudio as tiles: the four panes, then the shortcuts a beginner needs.
 //! Static reference content, no backend call.
-use crate::components::InfoButton;
+use crate::api;
+use crate::components::{InfoButton, InstallPanel};
 use crate::pages::tile_info::info;
 use dioxus::prelude::*;
 
@@ -76,7 +77,10 @@ const SHORTCUTS: &[Shortcut] = &[
 pub fn Rstudio() -> Element {
     rsx! {
         div { class: "flex flex-col gap-6",
-            h1 { class: "text-2xl font-semibold", "Rstudio" }
+            div { class: "flex flex-wrap items-center gap-4",
+                h1 { class: "text-2xl font-semibold", "Rstudio" }
+                StartRstudio {}
+            }
             section { class: "flex flex-col gap-3",
                 div {
                     h2 { class: "text-xl font-semibold", "Panes" }
@@ -149,5 +153,57 @@ fn ShortcutTile(s: &'static Shortcut) -> Element {
                 }
             }
         }
+    }
+}
+
+/// What happened to the last click on "Start RStudio".
+#[derive(Clone, PartialEq)]
+enum Launch {
+    Idle,
+    Starting,
+    Started,
+    Failed(String),
+}
+
+/// "Start RStudio" when the backend finds it installed, "Install RStudio"
+/// when it does not. A backend that cannot be reached is said so, not
+/// taken to mean "not installed".
+#[component]
+fn StartRstudio() -> Element {
+    let mut found = use_resource(api::rstudio);
+    let mut launch = use_signal(|| Launch::Idle);
+    let start = move |_| {
+        launch.set(Launch::Starting);
+        spawn(async move {
+            launch.set(match api::start_rstudio().await {
+                Ok(()) => Launch::Started,
+                Err(e) => Launch::Failed(e),
+            });
+        });
+    };
+    let state = found.read().clone();
+    match &state {
+        None => rsx! { span { class: "text-sm text-base-content/70", "Looking for RStudio…" } },
+        Some(Err(e)) => rsx! { span { class: "text-sm text-error", "{e}" } },
+        Some(Ok(r)) if r.installed == Some(true) => rsx! {
+            button {
+                class: "btn btn-primary btn-sm",
+                title: r.path.clone().unwrap_or_default(),
+                disabled: launch() == Launch::Starting,
+                onclick: start,
+                "Start RStudio"
+            }
+            match launch() {
+                Launch::Idle => rsx! {},
+                Launch::Starting => rsx! { span { class: "text-sm text-base-content/70", "Starting…" } },
+                Launch::Started => rsx! { span { class: "text-sm text-success", "RStudio is starting; its window opens in a moment." } },
+                Launch::Failed(e) => rsx! { span { class: "text-sm text-error", "{e}" } },
+            }
+        },
+        // Not installed: the app installs R and RStudio itself where it
+        // can (components/installer.rs), then looks for RStudio again.
+        Some(Ok(_)) => rsx! {
+            InstallPanel { on_done: move |_| found.restart() }
+        },
     }
 }

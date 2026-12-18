@@ -33,6 +33,10 @@ nix develop --command just --list
 | `just settings` | every setting with the value the backend would use |
 | `just install-service` | one-time: `~/.config/r/env`, the user unit, enabled |
 | `just deploy` | install to `~/.local/lib/r`; restarts `r.service` only if the backend binary changed |
+| `just dist` | every installer into `dist/out/` (`dist-linux`: .deb .rpm Arch tarball; `dist-windows`: .zip; the .msi is built from it on Windows by `scripts\build-msi.ps1`) - see `docs/install.md` |
+| `just test-install [distro]` | the Linux installers in containers with systemd (app on :3492) |
+| `just test-windows` | the zip and MSI under Wine (app on :3494) |
+| `just test-r-install [distro]` | the Rstudio page's Install R / RStudio, for real, per distribution (:3493) |
 
 `cargo build` at the root builds **only** the backend (`default-members`).
 The frontend is a wasm target.
@@ -82,3 +86,7 @@ The flake sees only files git knows - `git add -N` a new source file.
 ## Where the rest lives
 
 Topic notes go in `docs/claude/`, one file per area, each self-contained.
+
+| file in `docs/claude/` | read it before |
+|---|---|
+| `installers.md` | touching `dist/`, `nix/`, the flake's packages, `envfile.rs`, `install.rs`, the install panel, or anything that assumes systemd, a path, or this box |

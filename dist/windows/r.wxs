@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The r MSI. Built on Windows with WiX v5 by scripts/build-msi.ps1, from the
+  zip `just dist-windows` makes on Linux (exe + web/): the setup wizard
+  (WiX's standard WixUI_InstallDir: licence, folder, install, finish) needs
+  dialogs, which wixl on Linux cannot make. Ported from ~/Projects/ldap's,
+  without its optional components.
+
+  Per machine, run per user: the app serves its page on loopback to the
+  user whose session it runs in, starts that user's RStudio and installs R
+  and RStudio with winget for them - which a Windows service (session 0)
+  cannot. So it starts at every user's logon from the HKLM Run key,
+  windowless, and keeps its settings in %APPDATA%\r\env.
+
+  The folder is the user's choice (default C:\Program Files\r); an upgrade
+  or repair finds it again in HKLM\Software\r-app\r.
+
+  UpgradeCode is fixed forever: it makes a newer MSI replace an older one.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="r" Language="1033" Version="$(var.Version)" Manufacturer="r-app"
+           UpgradeCode="41660735-7282-4C19-B25E-E60934FC075D" InstallerVersion="500" Scope="perMachine">
+    <SummaryInformation Description="r - learn the R language" />
+    <!-- Same version too: two builds of one version have different
+         ProductCodes and would otherwise install side by side (ldap, 2026-12-17). -->
+    <MajorUpgrade DowngradeErrorMessage="A newer r is already installed." AllowSameVersionUpgrades="yes" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- The folder of an earlier install, into its own property and then
+         INSTALLFOLDER only when that is unset: searched straight into
+         INSTALLFOLDER it overrode a folder given on the command line. -->
+    <Property Id="PREVIOUSFOLDER" Secure="yes">
+      <RegistrySearch Id="PreviousFolder" Root="HKLM" Key="Software\r-app\r"
+                      Name="InstallFolder" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+    <SetProperty Id="INSTALLFOLDER" Value="[PREVIOUSFOLDER]" Before="CostInitialize" Sequence="both"
+                 Condition="PREVIOUSFOLDER AND NOT INSTALLFOLDER" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="r">
+        <Directory Id="WEBFOLDER" Name="web" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MENUFOLDER" Name="r" />
+    </StandardDirectory>
+
+    <DirectoryRef Id="INSTALLFOLDER">
+      <!-- The Run value starts this exe for every user, admins included: a
+           folder outside Program Files would inherit an ACL that lets any
+           user replace it. So it gets Program Files' rights whatever it is. -->
+      <Component Id="c_folder" Guid="2AF88809-EE0D-4B87-B8DD-6463BE0B243D">
+        <CreateFolder>
+          <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FRFX;;;BU)" />
+        </CreateFolder>
+        <RegistryValue Root="HKLM" Key="Software\r-app\r" Name="InstallFolder"
+                       Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+      </Component>
+      <Component Id="c_exe">
+        <File Id="f_exe" Source="r-backend.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="c_run">
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Run"
+                       Name="r" Type="string" Value="&quot;[INSTALLFOLDER]r-backend.exe&quot; serve" KeyPath="yes" />
+      </Component>
+      <Component Id="c_doc">
+        <File Id="f_doc" Source="install.md" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+    <DirectoryRef Id="MENUFOLDER">
+      <Component Id="c_link">
+        <File Id="f_link" Source="R.url" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+    <!-- The web bundle: hashed file names change every build, so by wildcard. -->
+    <ComponentGroup Id="WebFiles" Directory="WEBFOLDER">
+      <Files Include="!(bindpath.web)**" />
+    </ComponentGroup>
+
+    <!-- The running copy holds its .exe open: stop the installing user's
+         copy first. After the install start it again; a full-UI install
+         also opens the page (serve with the open flag), a silent one does not. -->
+    <CustomAction Id="StopApp" Directory="System64Folder"
+                  ExeCommand="&quot;[System64Folder]taskkill.exe&quot; /F /IM r-backend.exe"
+                  Execute="immediate" Return="ignore" />
+    <CustomAction Id="StartApp" FileRef="f_exe" ExeCommand="serve"
+                  Execute="immediate" Return="asyncNoWait" />
+    <CustomAction Id="StartAppOpen" FileRef="f_exe" ExeCommand="serve --open"
+                  Execute="immediate" Return="asyncNoWait" />
+    <InstallExecuteSequence>
+      <Custom Action="StopApp" Before="InstallValidate" />
+      <Custom Action="StartApp" After="InstallFinalize" Condition="NOT REMOVE AND UILevel &lt; 4" />
+      <Custom Action="StartAppOpen" After="StartApp" Condition="NOT REMOVE AND UILevel &gt;= 4" />
+    </InstallExecuteSequence>
+
+    <Feature Id="Main" Title="r" Level="1" AllowAbsent="no"
+             Description="The r app: its page on http://127.0.0.1:3400, started at every logon.">
+      <ComponentRef Id="c_folder" />
+      <ComponentRef Id="c_exe" />
+      <ComponentRef Id="c_run" />
+      <ComponentRef Id="c_doc" />
+      <ComponentRef Id="c_link" />
+      <ComponentGroupRef Id="WebFiles" />
+    </Feature>
+
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+  </Package>
+</Wix>

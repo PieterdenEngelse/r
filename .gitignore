@@ -9,3 +9,7 @@
 # npm tree for the stylesheet build. output.css IS committed, so a clone
 # builds the frontend without ever running npm.
 /frontend/fro/node_modules
+
+# Installer builds (scripts/, dist/): generated, rebuilt on demand.
+/dist/out/
+/dist/stage/

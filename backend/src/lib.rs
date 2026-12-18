@@ -4,4 +4,6 @@
 
 pub mod api;
 pub mod config;
+pub mod envfile;
+pub mod install;
 pub mod settings;

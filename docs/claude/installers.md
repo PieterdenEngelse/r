@@ -1,0 +1,74 @@
+# Installers, and installing R / RStudio from the app
+
+Two separate things, both added 2026-12-18 at pde's request ("both"):
+
+1. **r's own installers** - ported from ~/Projects/ldap (read its
+   `docs/claude/installers.md` for the full reasoning and traps; only what
+   differs is here).
+2. **The app installs R and RStudio** for the person using it
+   (`backend/src/install.rs`, `frontend/fro/src/components/installer.rs`).
+
+What a user gets is `docs/install.md`, shipped inside every installer.
+
+## r's installers
+
+Same run model as ldap: per user everywhere (systemd user unit `r.service`;
+Windows: MSI per machine, HKLM Run value at every logon, windowless exe that
+opens the page when started by hand). Settings file `~/.config/r/env` /
+`%APPDATA%\r\env`, read by the binary itself (`envfile.rs`; no
+machine-wide file - ldap had one only for its bundled servers).
+
+| recipe | output in `dist/out/` |
+|---|---|
+| `just dist-linux` | `.deb`, `.rpm` (signed), `.pkg.tar.zst`, per-user tarball |
+| `just dist-windows` | `.zip` (exe + `web/`) |
+| `scripts\build-msi.ps1` (Windows) | `.msi` from that zip, WiX 5.0.2, `dist/windows/r.wxs` |
+| `just dist` | both plus SHA256SUMS |
+
+Flake packages `r-app-ui`, `r-app-static` (musl), `r-app-windows`,
+`r-app`; `cargoDeps` hash must be refreshed whenever Cargo.lock changes
+(set `lib.fakeHash`, build, paste). The rpm is signed with **ldap's** package key
+(pde's choice): private half `~/.local/share/ldap-app/signing/private.asc`
+(made by ldap's `just signing-key`), public half copied to
+`dist/linux/r-app.asc`; its name reads "ldap-app packages".
+
+Differences from ldap:
+- The MSI uses WiX's standard `WixUI_InstallDir` (licence page:
+  `dist/windows/License.rtf`) instead of ldap's custom wizard, and has no
+  optional components. Its UpgradeCode is r's own, fixed forever.
+- No VM test of the NixOS module yet, no GitHub workflow / release recipe
+  (the repo has no remote).
+- **No sandboxing on any unit** (`NoNewPrivileges` and friends): "Install
+  R" runs pkexec from inside the unit, and a setuid program inherits the
+  unit's restrictions (seen with nixdash's pkexec).
+- `process_group(0)` (RStudio start) is `#[cfg(unix)]`: it does not exist
+  on Windows and broke the windows build.
+
+## Installing R and RStudio from the app
+
+One plan per (OS family, program), `install::plan`: a script ("auto") or a
+link ("manual"). RStudio's job runs R's script first when R is missing.
+Linux scripts run under `pkexec sh -c` (the setuid wrapper
+`/run/wrappers/bin/pkexec` first, for NixOS) unless already root; NixOS
+uses `nix profile install` (no root); Windows runs `winget` directly
+(CREATE_NO_WINDOW), the installers raise UAC themselves. One job at a
+time, output kept in memory (last 400 lines), polled by the page every 2 s.
+
+Program lookup (`install::find_program`, also used by the RStudio start
+endpoint) searches PATH and then the places installers put things that a
+user service's PATH misses: `~/.nix-profile/bin`,
+`/etc/profiles/per-user/$USER/bin`, `/usr/lib/rstudio`, and on Windows
+`Program Files\RStudio` and `Program Files\R\R-*\bin`.
+
+Posit's "latest" links (checked 2026-12-18): `.../desktop/jammy/rstudio-latest-amd64.deb`
+(Debian 12+/Ubuntu 22.04+), `.../desktop/rhel9/rstudio-latest-x86_64.rpm`
+(also Fedora). `bookworm` and `opensuse15` answer 404: openSUSE gets R
+only, RStudio as a link; Arch likewise (RStudio is AUR-only).
+Minimal Debian/Ubuntu have neither curl nor wget: the script installs curl
+first. Arch uses `pacman -Syu` (a fresh or stale package database fails
+with "target not found"; syncing without upgrading is unsupported there).
+
+`just test-r-install [distro]` (scripts/test-r-install.sh) does it for real
+per distribution: container from the base image, this box's /nix/store
+mounted read-only so `target/debug/r-backend` runs unchanged as root, POST
+/api/install/{rstudio|r}, poll, check R/RStudio found. Port 3493.

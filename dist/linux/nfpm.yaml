@@ -1,0 +1,55 @@
+# nfpm: .deb (Debian, Ubuntu), .rpm (Fedora, RHEL and clones, openSUSE) and
+# .pkg.tar.zst (Arch). `just dist-linux` runs it from the repo root after
+# staging dist/stage/linux; $R_APP_VERSION and $R_APP_RELEASE come
+# from there.
+name: r-app
+arch: amd64
+platform: linux
+version: ${R_APP_VERSION}
+release: ${R_APP_RELEASE}
+section: education
+priority: optional
+maintainer: "r-app <r-app@localhost>"
+description: |-
+  Web app that teaches the R language to beginners.
+  A per-user service on 127.0.0.1:3400: one static binary with its web
+  page beside it, and a systemd user unit each user enables for themselves.
+vendor: r-app
+license: MIT
+contents:
+  # Owned, so rpm removes them (openSUSE left an empty /usr/lib/r-app).
+  - dst: /usr/lib/r-app
+    type: dir
+    file_info:
+      mode: 0755
+  - dst: /usr/share/doc/r-app
+    type: dir
+    file_info:
+      mode: 0755
+  - src: dist/stage/linux/r-backend
+    dst: /usr/lib/r-app/r-backend
+    file_info:
+      mode: 0755
+  # web/ beside the binary is where it looks (backend/src/config.rs).
+  - src: dist/stage/linux/web/
+    dst: /usr/lib/r-app/web
+    type: tree
+  - src: /usr/lib/r-app/r-backend
+    dst: /usr/bin/r-backend
+    type: symlink
+  - src: dist/linux/r.service
+    dst: /usr/lib/systemd/user/r.service
+    file_info:
+      mode: 0644
+  - src: dist/stage/linux/install.md
+    dst: /usr/share/doc/r-app/install.md
+    file_info:
+      mode: 0644
+scripts:
+  postinstall: dist/linux/postinstall.sh
+rpm:
+  # Fedora 45's rpm refuses an unsigned package. Signed with ldap's
+  # package key (see the Justfile's signing_key); users import r-app.asc,
+  # its public half, with `rpm --import`.
+  signature:
+    key_file: ${R_APP_SIGNING_KEY}
