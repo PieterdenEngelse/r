@@ -161,8 +161,19 @@ fn ShortcutTile(s: &'static Shortcut) -> Element {
 enum Launch {
     Idle,
     Starting,
-    Started,
+    /// Running; RStudio Server's address when that is what started.
+    Started(Option<String>),
     Failed(String),
+}
+
+/// A new, empty browser tab, opened while the click is still being
+/// handled: a tab opened later, after the backend answers, would be
+/// blocked as a popup. None when the browser blocks it anyway.
+fn blank_tab() -> Option<web_sys::Window> {
+    web_sys::window()?
+        .open_with_url_and_target("about:blank", "_blank")
+        .ok()
+        .flatten()
 }
 
 /// "Start RStudio" when the backend finds it installed, "Install RStudio"
@@ -172,16 +183,29 @@ enum Launch {
 fn StartRstudio() -> Element {
     let mut found = use_resource(api::rstudio);
     let mut launch = use_signal(|| Launch::Idle);
+    let state = found.read().clone();
+    // RStudio Server opens in a browser tab rather than its own window.
+    let server = matches!(&state, Some(Ok(r)) if r.kind.as_deref() == Some("server"));
     let start = move |_| {
         launch.set(Launch::Starting);
+        let tab = if server { blank_tab() } else { None };
         spawn(async move {
             launch.set(match api::start_rstudio().await {
-                Ok(()) => Launch::Started,
-                Err(e) => Launch::Failed(e),
+                Ok(url) => {
+                    if let (Some(tab), Some(u)) = (&tab, &url) {
+                        let _ = tab.location().set_href(u);
+                    }
+                    Launch::Started(url)
+                }
+                Err(e) => {
+                    if let Some(tab) = &tab {
+                        let _ = tab.close();
+                    }
+                    Launch::Failed(e)
+                }
             });
         });
     };
-    let state = found.read().clone();
     match &state {
         None => rsx! { span { class: "text-sm text-base-content/70", "Looking for RStudio…" } },
         Some(Err(e)) => rsx! { span { class: "text-sm text-error", "{e}" } },
@@ -196,7 +220,19 @@ fn StartRstudio() -> Element {
             match launch() {
                 Launch::Idle => rsx! {},
                 Launch::Starting => rsx! { span { class: "text-sm text-base-content/70", "Starting…" } },
-                Launch::Started => rsx! { span { class: "text-sm text-success", "RStudio is starting; its window opens in a moment." } },
+                Launch::Started(None) => rsx! { span { class: "text-sm text-success", "RStudio is starting; its window opens in a moment." } },
+                // RStudio Server: opened in a new tab; the link reopens it,
+                // or opens it when the browser blocked the tab.
+                Launch::Started(Some(url)) => rsx! {
+                    span { class: "text-sm text-success", "RStudio opens in a new browser tab." }
+                    a {
+                        class: "link link-primary",
+                        href: "{url}",
+                        target: "_blank",
+                        rel: "noopener noreferrer",
+                        "Open RStudio"
+                    }
+                },
                 Launch::Failed(e) => rsx! { span { class: "text-sm text-error", "{e}" } },
             }
         },

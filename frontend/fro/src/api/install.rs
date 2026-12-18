@@ -32,10 +32,24 @@ pub struct Plan {
     pub admin: Option<bool>,
     /// Shown before the button when installing accepts a risk.
     pub warning: Option<String>,
+    /// Offered after the plan's script failed.
+    pub fallback: Option<Fallback>,
     pub url: Option<String>,
     /// The link's text: what the page is.
     pub label: Option<String>,
     pub why: Option<String>,
+}
+
+/// The second way, offered after the first one failed (NixOS RStudio:
+/// compile it when no prebuilt copy exists).
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Fallback {
+    pub command: Option<String>,
+    pub button: Option<String>,
+    pub warning: Option<String>,
+    pub why: Option<String>,
+    pub url: Option<String>,
+    pub label: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -58,9 +72,14 @@ struct Started {
     error: Option<String>,
 }
 
-/// Start installing `program` ("r" or "rstudio").
-pub async fn start(program: &str) -> Result<(), String> {
-    let path = format!("/api/install/{program}");
+/// Start installing `program` ("r" or "rstudio"); `compile` takes the
+/// plan's fallback instead.
+pub async fn start(program: &str, compile: bool) -> Result<(), String> {
+    let path = if compile {
+        format!("/api/install/{program}?compile=1")
+    } else {
+        format!("/api/install/{program}")
+    };
     let res = reqwest::Client::new()
         .post(api_url(&path))
         // JSON, not a form: the backend requires it.

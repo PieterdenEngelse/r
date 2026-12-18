@@ -60,6 +60,22 @@ user service's PATH misses: `~/.nix-profile/bin`,
 `/etc/profiles/per-user/$USER/bin`, `/usr/lib/rstudio`, and on Windows
 `Program Files\RStudio` and `Program Files\R\R-*\bin`.
 
+NixOS RStudio (pde, 2026-12-18): the desktop app's Electron is marked
+insecure and cache.nixos.org has no prebuilt copy (allowing insecure meant
+compiling Electron: hours, OOM on this 7.6 GB box). So NixOS installs
+`nixpkgs#rstudio-server` (prebuilt, `--max-jobs 0`) and `rstudio_server.rs`
+runs `rserver` as the user: `--www-address=127.0.0.1 --auth-none=1
+--server-user=$USER`, data in `$XDG_DATA_HOME/r/rstudio-server`. Tested
+end to end. Gotchas: the data dir must be short (Unix socket paths, 108
+bytes; a long one dies with "File name too long", logged only to the
+journal as `-t rserver`); with `--server-daemonize=0` it writes no pid file;
+curl needs a full Chrome User-Agent or it gets "Browser Not Supported".
+`/api/rstudio` reports `kind: server` + `url`; the page opens a blank tab
+in the click handler and points it at the url after start (a tab opened
+after the await is blocked as a popup). The `warning`/`Fallback` machinery
+in `Plan` stays for other systems; NixOS no longer uses it. Test NixOS installs with HOME *and* all XDG_* dirs moved:
+HOME alone still wrote to the real profile's location.
+
 Posit's "latest" links (checked 2026-12-18): `.../desktop/jammy/rstudio-latest-amd64.deb`
 (Debian 12+/Ubuntu 22.04+), `.../desktop/rhel9/rstudio-latest-x86_64.rpm`
 (also Fedora). `bookworm` and `opensuse15` answer 404: openSUSE gets R

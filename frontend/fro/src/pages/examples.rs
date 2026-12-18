@@ -1,7 +1,8 @@
 //! "Examples in R code" on every Datatypes tile: a modal of small worked
 //! examples, each a plain sentence, the code, and what R prints back.
 //!
-//! The one place in the app that shows code (CLAUDE.md: tiles and info
+//! One of two places in the app that show code, with the Conversion modals
+//! (CLAUDE.md: tiles and other info
 //! texts never do). Every output here is what R really prints; check it in
 //! R after changing an example.
 use crate::components::InfoModal;
@@ -9,7 +10,7 @@ use dioxus::prelude::*;
 
 /// A plain sentence, the code, and what R prints ("" when it prints
 /// nothing). Tuples, so each list is a constant.
-type Example = (&'static str, &'static str, &'static str);
+pub(crate) type Example = (&'static str, &'static str, &'static str);
 
 fn examples(name: &str) -> Option<&'static [Example]> {
     Some(match name {
@@ -203,17 +204,33 @@ pub fn ExamplesLink(name: &'static str) -> Element {
                 p { class: "mb-4 text-sm text-base-content/80",
                     "Each example shows the code, then what R prints back. Type the code in the Console to try it; later examples use names made in earlier ones."
                 }
-                for (i , (says , code , output)) in list.iter().enumerate() {
-                    div { key: "{i}", class: "mb-4 break-inside-avoid",
-                        p { class: "mb-1 text-sm", "{says}" }
-                        pre { class: "overflow-x-auto rounded bg-base-200 px-3 py-2 font-mono text-xs",
-                            code { "{code}" }
-                        }
-                        if !output.is_empty() {
-                            pre { class: "mt-1 overflow-x-auto border-l-2 border-base-300 px-3 py-1 font-mono text-xs text-base-content/70",
-                                "{output}"
-                            }
-                        }
+                ExampleList { list }
+            }
+        }
+    }
+}
+
+/// Worked examples, each a sentence, the code, and what R prints - also
+/// used by the Conversion modals (conversion.rs).
+/// `boards` draws each example in its own bordered box, for laying them
+/// side by side in a grid.
+#[component]
+pub(crate) fn ExampleList(list: &'static [Example], #[props(default)] boards: bool) -> Element {
+    let item = if boards {
+        "break-inside-avoid rounded-box border border-base-300 p-4"
+    } else {
+        "mb-4 break-inside-avoid"
+    };
+    rsx! {
+        for (i , (says , code , output)) in list.iter().enumerate() {
+            div { key: "{i}", class: item,
+                p { class: "mb-1 text-sm", "{says}" }
+                pre { class: "overflow-x-auto rounded bg-base-200 px-3 py-2 font-mono text-xs",
+                    code { "{code}" }
+                }
+                if !output.is_empty() {
+                    pre { class: "mt-1 overflow-x-auto border-l-2 border-base-300 px-3 py-1 font-mono text-xs text-base-content/70",
+                        "{output}"
                     }
                 }
             }

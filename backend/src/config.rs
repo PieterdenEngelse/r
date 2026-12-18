@@ -13,6 +13,9 @@ pub struct Config {
     pub static_dir: Option<PathBuf>,
     /// RStudio as configured: a bare name (looked up on PATH) or a path.
     pub rstudio_bin: String,
+    /// RStudio Server's program, used when there is no desktop RStudio.
+    /// Not a setting: a field so tests can point it at nothing.
+    pub rserver_bin: String,
 }
 
 impl Config {
@@ -26,6 +29,7 @@ impl Config {
                 .map(PathBuf::from)
                 .or_else(bundled_web),
             rstudio_bin: settings::var("R_APP_RSTUDIO_BIN").expect("has a default"),
+            rserver_bin: "rserver".into(),
         })
     }
 }

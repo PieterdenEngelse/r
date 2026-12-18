@@ -74,9 +74,13 @@ The flake sees only files git knows - `git add -N` a new source file.
 - **Write for R beginners.** Plain words, short sentences, no jargon
   (attributes, coercion, recycling, storage types, bit widths). No code
   examples on tiles or in info texts; naming a function such as `c()` or
-  `str(x)` is fine. The one exception: each Datatypes tile's "Examples in
-  R code" link (`pages/examples.rs`) - code plus what R prints, every
-  output checked against real R (`nix shell nixpkgs#R`). Leave out rare things (complex, raw) rather than
+  `str(x)` is fine. The exceptions: each Datatypes tile's "Examples in
+  R code" link (`pages/examples.rs`) and the examples under its
+  "Conversion" text (`pages/conversion.rs`) and the class() modal
+  (`CLASS_EXAMPLES`, pde 2026-12-18), and the Functions page's
+  "Formals and body" card and each Functions tile's "Examples in R code"
+  (`pages/functions.rs`, pde 2026-12-18) - code plus
+  what R prints, every output checked against real R (`nix shell nixpkgs#R`). Leave out rare things (complex, raw) rather than
   explain them. Tiles stay one short sentence; modals explain fully - what
   it is, why you would use it, how, and the usual beginner mistakes
   (pde, 2026-12-18: "explain everything, all modals, more extensive"). A

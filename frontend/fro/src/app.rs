@@ -3,7 +3,7 @@
 //! The backend serves this bundle with a ServeDir that falls back to
 //! index.html, so a client-side route survives a reload or a pasted link.
 use crate::components::Header;
-use crate::pages::{DatatypeTopic, Datatypes, Home, PageNotFound, Rstudio};
+use crate::pages::{DatatypeTopic, Datatypes, Functions, Home, PageNotFound, Rstudio, Rules};
 use dioxus::prelude::*;
 use dioxus_router::{Outlet, Routable, Router};
 
@@ -17,6 +17,10 @@ pub enum Route {
         Datatypes {},
         #[route("/datatypes/:topic")]
         DatatypeTopic { topic: String },
+        #[route("/rules")]
+        Rules {},
+        #[route("/functions")]
+        Functions {},
         #[route("/rstudio")]
         Rstudio {},
     #[end_layout]

@@ -62,17 +62,42 @@ fn find_program(bin: &str) -> Option<std::path::PathBuf> {
     crate::install::find_program(bin)
 }
 
-/// GET /api/rstudio: whether RStudio is installed, and where. Mirrored by
-/// `Rstudio` in frontend/fro/src/api/mod.rs - change the two together.
-async fn rstudio(State(cfg): State<AppState>) -> Json<Value> {
-    let path = find_program(&cfg.rstudio_bin);
-    Json(json!({
-        "installed": path.is_some(),
-        "path": path.map(|p| p.display().to_string()),
-    }))
+/// Which RStudio this machine has: the desktop app, or RStudio Server's
+/// `rserver` (what the NixOS installer puts in place). Desktop first.
+enum Kind {
+    Desktop(std::path::PathBuf),
+    Server(std::path::PathBuf),
 }
 
-/// POST /api/rstudio/start: start RStudio on this machine's desktop.
+fn which_rstudio(cfg: &AppState) -> Option<Kind> {
+    find_program(&cfg.rstudio_bin)
+        .map(Kind::Desktop)
+        .or_else(|| find_program(&cfg.rserver_bin).map(Kind::Server))
+}
+
+/// GET /api/rstudio: whether RStudio is installed, where, and which kind -
+/// "server" opens in the browser at `url`. Mirrored by `Rstudio` in
+/// frontend/fro/src/api/mod.rs - change the two together.
+async fn rstudio(State(cfg): State<AppState>) -> Json<Value> {
+    Json(match which_rstudio(&cfg) {
+        Some(Kind::Desktop(p)) => json!({
+            "installed": true,
+            "kind": "desktop",
+            "path": p.display().to_string(),
+        }),
+        Some(Kind::Server(p)) => json!({
+            "installed": true,
+            "kind": "server",
+            "path": p.display().to_string(),
+            "url": crate::rstudio_server::url(),
+        }),
+        None => json!({ "installed": false }),
+    })
+}
+
+/// POST /api/rstudio/start: start RStudio on this machine - the desktop
+/// app in its own window, or RStudio Server, answering with the `url` the
+/// page then opens.
 ///
 /// Takes a JSON body (any, `{}` will do) so a browser on another site
 /// cannot trigger it with a plain form post: a JSON request from a foreign
@@ -82,11 +107,30 @@ async fn rstudio_start(
     State(cfg): State<AppState>,
     Json(_): Json<Value>,
 ) -> (StatusCode, Json<Value>) {
-    let Some(path) = find_program(&cfg.rstudio_bin) else {
-        return (
-            StatusCode::NOT_FOUND,
-            Json(json!({ "started": false, "error": "RStudio is not installed" })),
-        );
+    let path = match which_rstudio(&cfg) {
+        None => {
+            return (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "started": false, "error": "RStudio is not installed" })),
+            )
+        }
+        Some(Kind::Server(rserver)) => {
+            let r = crate::install::find(crate::install::Program::R, &cfg.rstudio_bin);
+            return match crate::rstudio_server::start(&rserver, r.as_deref()).await {
+                Ok(()) => (
+                    StatusCode::OK,
+                    Json(json!({ "started": true, "url": crate::rstudio_server::url() })),
+                ),
+                Err(e) => {
+                    tracing::warn!(error = %e, "could not start RStudio Server");
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        Json(json!({ "started": false, "error": e })),
+                    )
+                }
+            };
+        }
+        Some(Kind::Desktop(path)) => path,
     };
     let mut cmd = tokio::process::Command::new(&path);
     cmd.stdin(std::process::Stdio::null())
@@ -129,6 +173,7 @@ mod tests {
             listen: "127.0.0.1:0".parse().unwrap(),
             static_dir: None,
             rstudio_bin: "rstudio".into(),
+            rserver_bin: "rserver".into(),
         });
         let res = router(cfg)
             .oneshot(Request::get("/api/health").body(Body::empty()).unwrap())
@@ -145,6 +190,7 @@ mod tests {
             listen: "127.0.0.1:0".parse().unwrap(),
             static_dir: None,
             rstudio_bin: "/nonexistent/rstudio".into(),
+            rserver_bin: "/nonexistent/rserver".into(),
         })
     }
 

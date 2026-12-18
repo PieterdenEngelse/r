@@ -37,6 +37,10 @@ pub async fn health() -> Result<Health, String> {
 pub struct Rstudio {
     pub installed: Option<bool>,
     pub path: Option<String>,
+    /// "desktop" (its own window) or "server" (RStudio Server, opened in
+    /// the browser at `url`).
+    pub kind: Option<String>,
+    pub url: Option<String>,
 }
 
 pub async fn rstudio() -> Result<Rstudio, String> {
@@ -48,11 +52,14 @@ pub async fn rstudio() -> Result<Rstudio, String> {
 pub struct Started {
     pub started: Option<bool>,
     pub error: Option<String>,
+    /// Set for RStudio Server: where to open it.
+    pub url: Option<String>,
 }
 
-/// Ask the backend to start RStudio. Err when it did not start, with the
-/// backend's reason when it gave one.
-pub async fn start_rstudio() -> Result<(), String> {
+/// Ask the backend to start RStudio. Ok carries the address to open for
+/// RStudio Server, None for the desktop app (it opens its own window).
+/// Err when it did not start, with the backend's reason when it gave one.
+pub async fn start_rstudio() -> Result<Option<String>, String> {
     let res = reqwest::Client::new()
         .post(api_url("/api/rstudio/start"))
         // JSON, not a form: the backend requires it (see rstudio_start).
@@ -65,8 +72,9 @@ pub async fn start_rstudio() -> Result<(), String> {
     match res.json::<Started>().await {
         Ok(Started {
             started: Some(true),
+            url,
             ..
-        }) => Ok(()),
+        }) => Ok(url),
         Ok(s) => Err(s
             .error
             .unwrap_or_else(|| format!("RStudio did not start ({status})"))),

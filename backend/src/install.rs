@@ -16,7 +16,7 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use axum::{
-    extract::{Path as UrlPath, State},
+    extract::{Path as UrlPath, Query, State},
     http::StatusCode,
     routing::{get, post},
     Json, Router,
@@ -214,8 +214,21 @@ pub fn find_program(bin: &str) -> Option<PathBuf> {
 pub fn find(program: Program, rstudio_bin: &str) -> Option<PathBuf> {
     match program {
         Program::R => find_program("R").or_else(|| find_program("Rscript")),
-        Program::Rstudio => find_program(rstudio_bin),
+        // The desktop app, or RStudio Server's rserver (NixOS installs it).
+        Program::Rstudio => find_program(rstudio_bin).or_else(|| find_program("rserver")),
     }
+}
+
+/// The second way, offered on the page after the first one failed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fallback {
+    pub script: &'static str,
+    pub button: &'static str,
+    pub warning: &'static str,
+    /// Why the first way failed, with a page to read more.
+    pub why: &'static str,
+    pub url: &'static str,
+    pub label: &'static str,
 }
 
 /// How to install a program on a family.
@@ -229,6 +242,9 @@ pub enum Plan {
         /// Said on the page before the person clicks, when installing
         /// accepts a risk.
         warning: Option<&'static str>,
+        /// Offered when the script fails: another way, with its own
+        /// warning (NixOS RStudio: compile it when nothing is prebuilt).
+        fallback: Option<Fallback>,
     },
     /// No package manager can do it; the person installs from `url`.
     /// `label` is the link's text: it says what the page is.
@@ -263,6 +279,7 @@ pub fn plan(os: Os, program: Program) -> Plan {
         script: script.to_string(),
         admin,
         warning: None,
+        fallback: None,
     };
     match (os, program) {
         (Os::Windows, R) => auto(&winget("RProject.R"), false),
@@ -309,15 +326,21 @@ pub fn plan(os: Os, program: Program) -> Plan {
             false,
         ),
         // nixpkgs marks RStudio's Electron insecure (electron-41.10.7 on
-        // 2026-12-18) and refuses it. pde chose: install anyway, after the
-        // panel has said so (`warning`).
-        (Os::NixOs, Rstudio) => Plan::Auto {
-            script: "NIXPKGS_ALLOW_INSECURE=1 nix --extra-experimental-features 'nix-command flakes' profile install --impure nixpkgs#rstudio".into(),
-            admin: false,
-            warning: Some(
-                "On NixOS, RStudio is built with a version of Electron (the part that draws its window) that NixOS marks as insecure. Installing it accepts that version anyway.",
-            ),
-        },
+        // 2026-12-18), refuses it, and cache.nixos.org has no prebuilt copy
+        // of insecure packages: installing anyway means compiling Electron
+        // (hours, more memory than a 7.6 GB machine has). pde's choice,
+        // all three combined: try download-only first (--max-jobs 0 never
+        // compiles), and when that fails explain, link, and offer to
+        // compile with a stronger warning.
+        // RStudio Server, not the desktop app: nixpkgs marks the desktop
+        // app's Electron insecure and has no prebuilt copy of it, while the
+        // server is prebuilt and needs neither root nor a system setting -
+        // the backend runs it as the user on localhost (rstudio_server.rs).
+        // --max-jobs 0: download only, never compile.
+        (Os::NixOs, Rstudio) => auto(
+            "nix --extra-experimental-features 'nix-command flakes' profile install --max-jobs 0 nixpkgs#rstudio-server",
+            false,
+        ),
         (Os::Other, R) => Plan::Manual {
             url: CRAN_PAGE,
             label: "R's download page (CRAN)",
@@ -334,7 +357,12 @@ pub fn plan(os: Os, program: Program) -> Plan {
 /// The scripts a job runs for `program`, in order: RStudio needs R, so R
 /// goes first when it is missing and the system can install it. Each step
 /// is (script, admin). None when the plan is manual.
-pub fn job_steps(os: Os, program: Program, r_installed: bool) -> Option<Vec<(String, bool)>> {
+pub fn job_steps(
+    os: Os,
+    program: Program,
+    r_installed: bool,
+    compile: bool,
+) -> Option<Vec<(String, bool)>> {
     let mut steps = Vec::new();
     if program == Program::Rstudio && !r_installed {
         if let Plan::Auto { script, admin, .. } = plan(os, Program::R) {
@@ -342,6 +370,11 @@ pub fn job_steps(os: Os, program: Program, r_installed: bool) -> Option<Vec<(Str
         }
     }
     match plan(os, program) {
+        Plan::Auto {
+            fallback: Some(f),
+            admin,
+            ..
+        } if compile => steps.push((f.script.to_string(), admin)),
         Plan::Auto { script, admin, .. } => steps.push((script, admin)),
         Plan::Manual { .. } => return None,
     }
@@ -507,7 +540,21 @@ fn plan_json(p: &Plan) -> Value {
             script,
             admin,
             warning,
-        } => json!({ "kind": "auto", "command": script, "admin": admin, "warning": warning }),
+            fallback,
+        } => json!({
+            "kind": "auto",
+            "command": script,
+            "admin": admin,
+            "warning": warning,
+            "fallback": fallback.as_ref().map(|f| json!({
+                "command": f.script,
+                "button": f.button,
+                "warning": f.warning,
+                "why": f.why,
+                "url": f.url,
+                "label": f.label,
+            })),
+        }),
         Plan::Manual { url, label, why } => {
             json!({ "kind": "manual", "url": url, "label": label, "why": why })
         }
@@ -543,12 +590,25 @@ async fn status(State(cfg): State<AppState>) -> Json<Value> {
     Json(json!({ "os": os.id(), "os_name": os_name, "programs": programs, "job": job }))
 }
 
+/// `?compile=1`: take the plan's fallback (compile) instead of its script.
+#[derive(serde::Deserialize, Default)]
+struct StartQuery {
+    #[serde(default, deserialize_with = "flag")]
+    compile: bool,
+}
+
+fn flag<'de, D: serde::Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+    let s: String = serde::Deserialize::deserialize(d)?;
+    Ok(s == "1" || s == "true")
+}
+
 /// POST /api/install/{program}: start installing. Takes a JSON body (any;
 /// `{}` will do) for the same reason as /api/rstudio/start: a foreign site
 /// cannot send JSON here without a CORS preflight, which is never granted.
 async fn start(
     State(cfg): State<AppState>,
     UrlPath(program): UrlPath<String>,
+    Query(query): Query<StartQuery>,
     Json(_): Json<Value>,
 ) -> (StatusCode, Json<Value>) {
     let Some(program) = Program::from_id(&program) else {
@@ -565,7 +625,7 @@ async fn start(
     }
     let (os, _) = detect();
     let r_installed = find(Program::R, &cfg.rstudio_bin).is_some();
-    let Some(steps) = job_steps(os, program, r_installed) else {
+    let Some(steps) = job_steps(os, program, r_installed, query.compile) else {
         return (
             StatusCode::UNPROCESSABLE_ENTITY,
             Json(
@@ -630,33 +690,38 @@ mod tests {
 
     #[test]
     fn rstudio_brings_r_when_missing() {
-        let steps = job_steps(Os::Debian, Program::Rstudio, false).unwrap();
+        let steps = job_steps(Os::Debian, Program::Rstudio, false, false).unwrap();
         assert_eq!(steps.len(), 2);
         assert!(steps[0].0.contains("r-base"));
         assert!(steps[1].0.contains("rstudio"));
-        let steps = job_steps(Os::Debian, Program::Rstudio, true).unwrap();
+        let steps = job_steps(Os::Debian, Program::Rstudio, true, false).unwrap();
         assert_eq!(steps.len(), 1);
     }
 
     #[test]
     fn manual_where_no_package_manager_can() {
-        assert!(job_steps(Os::Arch, Program::Rstudio, true).is_none());
-        assert!(job_steps(Os::Suse, Program::Rstudio, true).is_none());
-        assert!(job_steps(Os::Arch, Program::R, false).is_some());
+        assert!(job_steps(Os::Arch, Program::Rstudio, true, false).is_none());
+        assert!(job_steps(Os::Suse, Program::Rstudio, true, false).is_none());
+        assert!(job_steps(Os::Arch, Program::R, false, false).is_some());
     }
 
+    /// NixOS gets RStudio Server, prebuilt only: no insecure Electron, so
+    /// no warning to accept and nothing that could start a compile.
     #[test]
-    fn risky_installs_carry_a_warning() {
+    fn nixos_rstudio_is_the_prebuilt_server() {
+        let steps = job_steps(Os::NixOs, Program::Rstudio, true, false).unwrap();
+        assert_eq!(steps.len(), 1);
+        assert!(steps[0].0.contains("nixpkgs#rstudio-server"));
+        assert!(steps[0].0.contains("--max-jobs 0"));
+        assert!(!steps[0].0.contains("INSECURE"));
         assert!(matches!(
             plan(Os::NixOs, Program::Rstudio),
             Plan::Auto {
-                warning: Some(_),
+                warning: None,
+                fallback: None,
+                admin: false,
                 ..
             }
-        ));
-        assert!(matches!(
-            plan(Os::Debian, Program::Rstudio),
-            Plan::Auto { warning: None, .. }
         ));
     }
 

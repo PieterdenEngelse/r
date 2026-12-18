@@ -554,6 +554,325 @@ To really start from nothing, clear the Environment with its broom icon, or rest
 
 On a Mac this shortcut uses Ctrl, not Cmd."#
         }
+        // ---- Functions page ----
+        ("Functions", "str()") => {
+            r#"str() gives a short overview of anything: what kind of thing it is, how many values it holds, and the first few of them. The name is short for structure.
+
+It is most useful on a data frame. You get one line per column, with the column's name, its type and its first values. Types are shortened: num for numbers, int for whole numbers, chr for text, logi for TRUE and FALSE, and Factor for groups.
+
+Run it right after you read data from a file. It shows at once whether every column arrived with the type you expect. A column of numbers that shows chr has a stray word or symbol in it somewhere, and needs cleaning before you can calculate with it.
+
+str() never changes anything; it only looks. You can use it as often as you like, on anything, whenever you are not sure what you are working with."#
+        }
+        ("Functions", "summary()") => {
+            r#"summary() describes your values in a few numbers. For numbers it gives the smallest, the largest, the average (Mean) and the middle value (Median), plus the two quartiles: the values a quarter and three quarters of the way up when you sort them.
+
+On a data frame it does this for every column at once, which makes it a quick first check of new data. A Max that is far too large, or an age below zero, often points to a typing mistake in the data.
+
+Missing values are counted separately, as NA's, so you also see how many are missing per column.
+
+What summary() shows depends on the kind of thing you give it. For a factor it counts how many values fall in each group, and for text it only tells you how many values there are. That is why turning a column of repeated words into a factor makes its summary more useful."#
+        }
+        ("Functions", "head()") => {
+            r#"head() shows the first few values of something: the first six, unless you ask for another number. On a data frame it shows the first six rows, with all their columns.
+
+Use it to peek at data that is too long to print. Printing a table of ten thousand rows fills the Console and tells you little; head() shows enough to see what the columns look like.
+
+Its partner tail() shows the last few instead. That is handy for checking that a file was read to the end, or for seeing the newest rows when the data is sorted by date.
+
+Like str(), head() only looks: your data stays as it was. To see the whole table in a spreadsheet-like window in RStudio, use View() instead, with a capital V."#
+        }
+        ("Functions", "length()") => {
+            r#"length() counts how many values something holds. For a vector it is the number of values in it.
+
+A common surprise: length() of a piece of text is 1, not the number of letters. The text is one value. To count the letters, use nchar().
+
+On a data frame, length() gives the number of columns, because a data frame is a set of columns kept together. For the number of rows, use nrow(); for both at once, use dim().
+
+length() is useful for checking your work: did reading the file give the number of values you expected, did picking out the people over 18 leave as many as you thought?"#
+        }
+        ("Functions", "sum()") => {
+            r#"sum() adds up all the values you give it and returns one number.
+
+If even one value is missing (NA), the answer is NA too. That is R being careful: it cannot know the total when a value is unknown. Set the argument na.rm to TRUE to leave the missing values out. na.rm means "NA remove". Many functions have this argument, mean() and max() among them.
+
+sum() is also the way to count. Ask a question about every value, such as which ages are 18 or over, and you get TRUE and FALSE. TRUE counts as 1 and FALSE as 0, so sum() of the answers is the number of TRUEs.
+
+sum() needs numbers. Numbers stored as text give an error: turn them into numbers first with as.numeric()."#
+        }
+        ("Functions", "mean()") => {
+            r#"mean() gives the average: all the values added up and divided by how many there are.
+
+Like sum(), it gives NA when any value is missing. Set na.rm to TRUE to leave the missing values out.
+
+The average can be misleading when a few values are very large or very small. The average of 2, 4 and 90 is 32, which is like none of the three. median() gives the middle value of the sorted values instead, 4 here, and is not pulled along by the odd one out. For incomes, house prices and waiting times, the median often tells you more.
+
+mean() of TRUE and FALSE answers gives the share that is TRUE: 0.75 means three quarters."#
+        }
+        ("Functions", "round()") => {
+            r#"round() rounds a number. Without more, it rounds to a whole number. Give it a second number to keep that many decimals: two decimals for money, for example.
+
+One surprise: a number exactly halfway, such as 2.5, is rounded to the even neighbour. So 2.5 becomes 2, while 3.5 becomes 4. This is an international standard, used so that rounding many halves does not push a total up. You will rarely notice it in real data.
+
+round() changes the value itself, not just how it looks. Round at the end, when you show a result, not in the middle of a calculation: rounding early adds small errors that can grow.
+
+Two relatives always go one way: ceiling() goes up to the next whole number, floor() down."#
+        }
+        ("Functions", "max()") => {
+            r#"max() gives the largest value, and its partner min() the smallest. range() gives both at once.
+
+Like sum() and mean(), they give NA when a value is missing, unless you set na.rm to TRUE.
+
+They work on text too, using alphabetical order: the max of apple and banana is banana. Numbers stored as text are compared that way as well, letter by letter, so 9 counts as larger than 10. That is one more reason to turn such columns into numbers first.
+
+To know where the largest value is rather than what it is, use which.max(): it gives its position, so you can find the row it belongs to."#
+        }
+        ("Functions", "paste()") => {
+            r#"paste() joins pieces of text into one, with a space between them. Numbers are turned into text along the way, so you can mix them freely.
+
+The sep argument sets what goes between the pieces: a dash, a comma, or nothing at all. paste0() is the same function with nothing in between, handy for building file names.
+
+Give it a vector and it joins piece by piece, so you get one result per value: the same greeting for every name in a list, or a whole series of numbered file names at once.
+
+paste() is how you build labels for plots, messages, and names for files and columns from parts you already have."#
+        }
+        ("Functions", "nchar()") => {
+            r#"nchar() counts the characters in a piece of text: letters, digits, spaces and punctuation all count.
+
+Do not confuse it with length(). length() of a text is 1, because it is one value; nchar() is the number of characters inside it.
+
+Give it a vector of texts and you get one count per text. That is useful for checking data: postcodes or product codes that should all be the same length, or answers that are suspiciously short.
+
+A number given to nchar() is turned into text first, so it counts the digits."#
+        }
+        ("Functions", "toupper()") => {
+            r#"toupper() turns text into capitals, and tolower() into small letters. Digits and punctuation stay as they are.
+
+Their main use is making text comparable. To R, Yes, yes and YES are three different words. Turn a column of answers to small letters first, and they all become the same answer, so counting and grouping work as you would expect.
+
+They work on a whole vector at once: every text in it is changed."#
+        }
+        ("Functions", "c()") => {
+            r#"c() puts values together into a vector. The c stands for combine. It is the function you will type most often in R.
+
+Put the values between the brackets, separated by commas. You can combine vectors too: c() of an existing vector and a new value gives a longer vector with the value added at the end.
+
+All values in a vector have the same type. If you combine numbers and text, R turns everything into text, without warning. Check with class() when a result looks odd.
+
+c() with nothing inside gives NULL, R's word for nothing at all. That is useful as an empty start that you add values to later."#
+        }
+        ("Functions", "seq()") => {
+            r#"seq() makes a row of numbers that go up in equal steps. You give the first number, the last number, and either the step size (by) or how many numbers you want (length.out).
+
+Steps can be decimals, such as quarter steps from 0 to 1. For whole numbers going up by one, the colon is a shortcut: 1 colon 5 gives 1 to 5.
+
+You use it to make values for the axis of a plot, to number things, or to try a calculation on a range of values.
+
+seq() stops at or before the last number: if the steps do not land on it exactly, it is left out."#
+        }
+        ("Functions", "rep()") => {
+            r#"rep() repeats values. Give it a value and a number, and you get that value that many times.
+
+Give it a vector, and there are two ways to repeat: times repeats the whole vector, one copy after another; each repeats every value before moving on to the next.
+
+You use it to make test data, labels for groups (the word control ten times, then treatment ten times), or columns that must line up with others.
+
+It works for every type: numbers, text, and TRUE and FALSE."#
+        }
+        // ---- Rules page ----
+        ("Rules", "The .R file") => {
+            r#"A script is an ordinary text file, the same kind you could open in Notepad or any text editor. Its name ends in .R, such as analysis.R, so that RStudio and other programs know it holds R code.
+
+In RStudio you make one with File, New File, R Script. It opens in the top-left pane, above the Console. Save it with Ctrl+S; the tab title turns red while there are unsaved changes.
+
+The file holds only code and comments, no results. The results appear in the Console, the Plots pane and the Environment pane each time you run it. That is the point: the script is the recipe, and you can cook it again whenever you like.
+
+A common beginner mistake is to work only in the Console and lose everything at the end of the day. Type your code in a script and run it from there, even while you are only trying things out."#
+        }
+        ("Rules", "Top to bottom") => {
+            r#"R reads a script the way you read a page: the first line first, then the next, down to the end. Each line can use what the lines above it made, but not what comes below.
+
+So order matters. A name must be given a value before a line uses it, and a package must be loaded before you call its functions. If line 10 uses a table that line 20 reads from a file, R stops at line 10 with an error saying the object is not found.
+
+This is also why a script can work for you and fail for someone else. While you work, you run lines in any order, and the Environment remembers everything. Someone who runs the file from the top gets only what the file itself makes.
+
+Check a script now and then by restarting R and running the whole file from the top. If it runs to the end without errors, it will work for others too."#
+        }
+        ("Rules", "Running it") => {
+            r#"In RStudio, put the cursor on a line and press Ctrl+Enter. RStudio sends that line to the Console, R runs it, and the cursor moves to the next line, so you can press Ctrl+Enter again and step through the script. Select several lines first and Ctrl+Enter runs all of them.
+
+Ctrl+Shift+S runs the whole file from top to bottom; RStudio calls this Source. There is also a Run button and a Source button at the top of the script pane that do the same. On a Mac, use Cmd instead of Ctrl.
+
+Outside RStudio you can run a script from a terminal with the Rscript command followed by the file name. That is how scripts are run automatically, for instance every night.
+
+Running line by line is the best way to learn: you see what each line does before going on. When something goes wrong, the last line you ran is where to look."#
+        }
+        ("Rules", "Packages first") => {
+            r#"A package is a set of extra functions someone else wrote, such as ggplot2 for plots or readxl for reading Excel files. You install a package once on your computer, but you must load it with library() in every R session where you use it.
+
+Put all the library() lines together at the very top of the script. Anyone who opens it then sees at once which packages it needs, and every function is ready before a line uses it.
+
+Do not put install.packages() in the script itself. Installing is something you do once, in the Console; leaving it in the script makes it download the package again every time it runs.
+
+A common mistake is to load a package halfway down the script, run the script on a fresh R, and get an error that a function could not be found. The function was fine: its package was just not loaded yet."#
+        }
+        ("Rules", "Capitals matter") => {
+            r#"R treats a capital letter and a small letter as two different letters. So age, Age and AGE are three different names, and R will not guess that you meant the same thing.
+
+This applies to everything: the names you make yourself, function names, column names and the words TRUE and FALSE. The function is mean(), not Mean(), and the value is TRUE, not True.
+
+When you get an error saying an object or a function could not be found, look first at the capitals. It is the most common cause by far, especially with column names read from a file, which often start with a capital.
+
+The easiest way to avoid this: use only small letters in the names you make, and use the tab key in RStudio to complete a name, so it is always typed the same way."#
+        }
+        ("Rules", "The arrow") => {
+            r#"The arrow is a less-than sign followed by a minus sign. It takes the value on its right and stores it under the name on its left. From then on the name stands for that value, and you can use it in any later line.
+
+RStudio types the arrow, with a space on each side, when you press Alt and minus together.
+
+An equals sign also works for storing a value, and you will see it in other people's code. Most R users still use the arrow, because the equals sign has another job too: naming an argument inside a function's brackets. Using the arrow for one and the equals sign for the other keeps the two apart.
+
+Storing a value under a name you already used replaces the old value without a warning. If the result of a script is suddenly wrong, check that you did not reuse a name further up."#
+        }
+        ("Rules", "Comments") => {
+            r#"A comment is a note in the script for people, not for R. Everything from a # to the end of the line is skipped when the script runs. A comment can have a line of its own, or follow code on the same line.
+
+Use comments to say why, not what. The code already shows what it does; a comment explains what it is for, or why you chose this way. A line saying that it removes the test rows, because they are not real customers, is more useful than one saying it filters the table.
+
+R has no special sign for a comment over several lines. Put a # at the start of each line instead. In RStudio, select the lines and press Ctrl+Shift+C to add or remove the # on all of them at once.
+
+That shortcut is also handy to switch off a few lines of code for a moment, without deleting them."#
+        }
+        ("Rules", "Quotes") => {
+            r#"Text in R is written between quotes, double or single, as long as both ends match. The quotes tell R that this is text and not a name: "age" with quotes is three letters, while age without quotes is whatever you stored under that name.
+
+A number in quotes is text too. "5" looks like a number but R treats it as text, so you cannot add 1 to it or take an average. This happens a lot with data read from files, when one odd value makes a whole column text.
+
+To put a quote inside text, use the other kind around it, or put a backslash in front of it.
+
+A missing closing quote is a classic mistake. R then thinks everything after it is still text, and the Console shows a plus sign while it waits for the end. Press Escape to stop, and add the missing quote."#
+        }
+        ("Rules", "Brackets") => {
+            r#"R uses three kinds of brackets, each for its own job. Round brackets follow a function's name and hold what it works on, as in mean() or sum(). Square brackets pick values out of something, by position or by name. Curly brackets group several lines into one block, for instance the body of a function you write.
+
+Every bracket you open must be closed with the same kind, in the right order: the last one opened is the first one closed.
+
+RStudio helps: it types the closing bracket for you, and when the cursor is next to a bracket it highlights the matching one.
+
+When a bracket is left open, R thinks the line is not finished. The Console shows a plus sign instead of the usual prompt and waits for more. Press Escape to get back, then count your brackets."#
+        }
+        ("Rules", "Counting from 1") => {
+            r#"R numbers the values in a vector, a list or a table starting at 1. The first value is number 1, the second number 2, and the last one has the same number as the length.
+
+Many other programming languages, such as Python, start at 0. If you have used one, this is an easy thing to get wrong in R, and the other way around.
+
+Asking for position 0 does not give an error; it just gives an empty result, which can make a mistake hard to spot. Asking for a position past the end gives NA, R's sign for a missing value.
+
+A minus sign in front of a position does the opposite of what you might expect from other languages: it leaves that value out, instead of counting from the end."#
+        }
+        ("Rules", "Names") => {
+            r#"A name is what you store a value under with the arrow. It must start with a letter and can then hold letters, digits, dots and underscores. It cannot contain spaces or signs such as a minus, and it cannot start with a digit or an underscore.
+
+Pick names that say what they hold: ages or sales_2024, not x or data2. You will read them again later, and a good name saves a comment.
+
+Do not reuse the names of functions that come with R, such as c, mean or data. R often still works, but your code becomes confusing, and some lines break in odd ways.
+
+A few words are reserved and cannot be names at all, such as if, for, function, TRUE and NA.
+
+Column names read from a file sometimes break these rules, with spaces in them. R then needs backticks around the name to use it, which is one reason to tidy column names right after reading a file."#
+        }
+        ("Rules", "TRUE and FALSE") => {
+            r#"TRUE and FALSE are R's two logical values: the answers to a yes-or-no question. Write them in full and in capitals, without quotes. true, True or "TRUE" in quotes are not the same.
+
+R also accepts T and F as short forms, and you will see them in older code. Avoid them: T and F are ordinary names that anyone can store something else under. If a line further up happens to store a number under T, every later T means that number, and R gives no warning.
+
+TRUE and FALSE themselves are reserved words. No one can change them, so they always mean what they say.
+
+Many functions take a TRUE or FALSE to switch something on or off, such as removing missing values before an average. Writing it in full makes the line clear to anyone who reads it."#
+        }
+        ("Rules", "Unfinished lines") => {
+            r#"A long command does not have to fit on one line. If a line stops at a point where R can see the command is not finished, R reads on to the next line. That happens after a comma, after a plus or another sign, or while a bracket is still open.
+
+This lets you spread a long command over several lines, for example one argument per line, which is much easier to read.
+
+It also explains the plus sign you sometimes see in the Console instead of the usual prompt. It means R is waiting for the rest of the command, often because of a missing bracket or quote. Press Escape to start again.
+
+The reverse matters too: if a line is complete, R runs it as it is. So put the sign that joins two lines at the end of the first line, not at the start of the second. Otherwise R runs the first line on its own, and then gets confused by the second.
+
+Normally you write one command per line. A semicolon lets you put two on one line, but there is rarely a good reason to."#
+        }
+        ("Rules", "Clear names") => {
+            r#"Most R users write names in small letters, with an underscore between the words: total_sales, birth_year, mean_age. This is often called snake case.
+
+Small letters only means you never have to remember where the capitals were. The underscore keeps words readable without spaces, which names cannot contain.
+
+Make names describe what they hold. Short names such as x and y are fine for a number you use on the next line, but anything that lives longer should say what it is. Nouns suit values, such as ages; verbs suit functions you write, such as add_tax.
+
+Whatever style you choose, use it the whole way through. A script that mixes totalSales, Total.sales and total_sales is hard to read and easy to get wrong, because R treats them as different names."#
+        }
+        ("Rules", "Spaces") => {
+            r#"R does not care about spaces between the parts of a line, but people do. Code with even spacing is far easier to read, the way a text is easier to read with spaces between the words.
+
+The usual habit: a space on each side of the arrow and of signs such as plus, minus, equals and comparisons; a space after a comma, never before it; and no space just inside a bracket or between a function's name and its round bracket.
+
+You do not have to remember all this. RStudio's Code menu has Reformat Code, and the styler package lays out a whole script for you.
+
+One place where a space does change the meaning: inside the arrow itself. A less-than sign and a minus sign with a space between them are not an arrow but a comparison with a negative number."#
+        }
+        ("Rules", "Indenting") => {
+            r#"Code inside curly brackets, such as the body of a function, an if or a loop, moves two spaces to the right. The closing curly bracket goes on its own line, back at the left, under the start of the line that opened it.
+
+Indenting shows the shape of the code at a glance: which lines belong together and where a block ends. R itself ignores it; it is only for people.
+
+RStudio indents for you as you type. If the layout gets messy, select the lines and press Ctrl+I to fix the indentation.
+
+Keep lines short too, under about 80 characters. A long line runs off the edge of the screen; break it after a comma, one argument per line."#
+        }
+        ("Rules", "No fixed folders") => {
+            r#"setwd() tells R which folder to read files from and write them to. Writing it at the top of a script with a path from your own computer, such as your user name and Documents folder, means the script only works on your computer. On anyone else's, the folder does not exist.
+
+An RStudio Project solves this. Make one with File, New Project, and keep the script and its data files in the project folder. Whenever you open the project, R starts in that folder, so a file name alone, or a path inside the project, is enough.
+
+The here package goes one step further: it finds the project folder by itself, even when a script lives in a subfolder.
+
+With a project you can move the folder, copy it to another computer or send it to a colleague, and the script still finds its files."#
+        }
+        ("Rules", "Start clean") => {
+            r#"While you work, R keeps everything you made in the Environment, and packages stay loaded. After a while it is easy to depend on something that the script itself never makes, for instance a value you typed once in the Console.
+
+The fix is to restart R often and run the script from the top. In RStudio, Session, Restart R, or Ctrl+Shift+F10, gives you a fresh R in a moment.
+
+Some scripts start with a line that removes every stored value with rm(). It looks like a clean start but is not: loaded packages and changed settings stay, so the script can still depend on things it does not make.
+
+It also helps to tell RStudio not to save the Environment when you close it, and not to load it again at the start: Tools, Global Options, General. Then every session starts clean, and the script is the only record of your work."#
+        }
+        ("Rules", "Repeatable chance") => {
+            r#"Some functions use chance: picking a random sample, shuffling rows, splitting data into a training and a test part, or making up random numbers to try something out. Each run gives a different result.
+
+Computers do not make true chance. They follow a fixed recipe that only looks random, starting from a number called the seed. set.seed() with a number of your choice, any number, sets that starting point. With the same seed, the same random steps give exactly the same result every time.
+
+Call it once, near the top of the script or just before the first random step. Then anyone who runs your script gets the same sample and the same numbers you reported.
+
+A common mistake is to change the order of the random steps, or add one, and wonder why the results changed. The seed fixes the whole sequence, so every random step after it depends on the ones before."#
+        }
+        ("Rules", "One job per script") => {
+            r#"A single script that reads the data, cleans it, makes every table and draws every plot soon grows to hundreds of lines. It becomes slow to run and hard to find your way in.
+
+Split it into a few scripts, each with one job, and number them in the order they run: 01_load.R, 02_clean.R, 03_plot.R. The numbers keep them sorted in the Files pane and show anyone the order at a glance.
+
+A script can save its result to a file, such as a cleaned table, and the next script reads that file. Then you do not have to re-run the slow early steps every time you change a plot.
+
+Keep all of them in one RStudio Project, together with the data, so they find each other's files."#
+        }
+        ("Rules", "Checking style") => {
+            r#"You do not have to check every space and name by hand. Two packages do it for you.
+
+lintr reads a script and lists places that break the usual style: a missing space, a line that is too long, a name with capitals, a value made but never used. It only points them out; you decide what to change. In RStudio its notes can appear next to the lines they are about.
+
+styler changes the layout for you: it fixes spacing, indenting and line breaks in a whole file or a selection, and leaves what the code does unchanged. Once it is installed, it adds an entry to RStudio's Addins menu.
+
+Both follow the tidyverse style guide, the habits most R users share. Install them once in the Console with install.packages(), like any other package."#
+        }
         _ => return None,
     })
 }

@@ -2,8 +2,9 @@
 //! built from them. Written for beginners. Static content, no backend call.
 use crate::app::Route;
 use crate::components::{InfoButton, InfoModal, INFO_PARA_CLASS};
+use crate::pages::conversion::ConversionLink;
 use crate::pages::datatype_topic::slug;
-use crate::pages::examples::ExamplesLink;
+use crate::pages::examples::{Example, ExampleList, ExamplesLink};
 use crate::pages::tile_info::info;
 use crate::pages::when_to_use::WhenToUseLink;
 use dioxus::prelude::*;
@@ -118,6 +119,53 @@ Every type has a way to say a value is missing: NA.
 
 Not sure what you have? typeof() tells you the type, and the is functions, such as is.numeric() and is.character(), answer TRUE or FALSE. The as functions, such as as.numeric(), change a value to another type."#;
 
+const CLASS_INFO: &str = r#"class() tells you what kind of thing you have. Put a name or a value between the brackets, and R answers with a word in quotes.
+
+For the data structures it names the structure: "list", "factor", "data.frame" or "array". A matrix answers with two words, "matrix" and "array", because a matrix is a two-dimensional array.
+
+A vector is the exception: class() does not say "vector", but the type of the values inside it. A vector of TRUE and FALSE answers "logical", whole numbers "integer", text "character", and decimal numbers "numeric", which is R's everyday word for a double.
+
+Use it whenever something does not behave as you expect. A column of numbers that will not add up often turns out to be "character" or "factor", and class() shows that at once. For a data frame, str() shows the class of every column in one go.
+
+The class is what decides how R treats the values: print(), summary() and plot() all look at it first, which is why a factor and a vector of text holding the same words give different summaries."#;
+
+/// Examples under CLASS_INFO; every output is what R really prints.
+const CLASS_EXAMPLES: &[Example] = &[
+    (
+        "The four basic types. A decimal number answers \"numeric\".",
+        "class(TRUE)\nclass(5L)\nclass(3.5)\nclass(\"hello\")",
+        "[1] \"logical\"\n[1] \"integer\"\n[1] \"numeric\"\n[1] \"character\"",
+    ),
+    ("A vector answers with the type of its values.", "class(c(1, 2, 3))", "[1] \"numeric\""),
+    (
+        "The structures answer with their own name; a matrix with two.",
+        "class(list(1, \"a\"))\nclass(matrix(1:4, nrow = 2))\nclass(factor(c(\"small\", \"large\")))\nclass(data.frame(age = c(23, 31)))",
+        "[1] \"list\"\n[1] \"matrix\" \"array\" \n[1] \"factor\"\n[1] \"data.frame\"",
+    ),
+    (
+        "Numbers that will not add up: class() shows they are text.",
+        "x <- c(\"1\", \"2\", \"3\")\nclass(x)\nsum(as.numeric(x))",
+        "[1] \"character\"\n[1] 6",
+    ),
+    (
+        "The same words, a different class, a different summary.",
+        "sizes <- c(\"small\", \"large\", \"small\")\nsummary(sizes)\nsummary(factor(sizes))",
+        "   Length     Class      Mode \n        3 character character \nlarge small \n    1     2 ",
+    ),
+];
+
+const ATTRIBUTES_INFO: &str = r#"Attributes are extra pieces of information that R keeps together with a set of values, like a label tied to a box. The values themselves stay the same; the attributes tell R how to show them and what to do with them.
+
+They are what turns plain values into a data structure. A matrix is just a row of values plus an attribute that says how many rows and columns to lay them out in. A factor is a row of whole numbers plus an attribute with the names of the groups. A data frame is a list of columns plus attributes with the column names and the row names.
+
+The attributes you will meet most are names (a name for each value, or each column), the dimensions (rows and columns, for a matrix or an array), the levels (the groups of a factor) and the class (what kind of structure it is).
+
+The class is the one that matters most. It is what class() shows, and it tells R how to treat the values: print() shows a data frame as a table, and summary() counts the groups of a factor, because of their class.
+
+To see all the attributes of something, use attributes(). You rarely need to set them by hand: functions such as matrix(), factor() and data.frame() set them for you.
+
+A common surprise: some actions drop attributes. Take one column out of a data frame, or turn a factor into text, and you get plain values back, without the names or groups they had."#;
+
 const DIMENSIONS_INFO: &str = r#"Dimensions are the directions in which values are laid out.
 
 A vector has one dimension: its values are in a single row. A matrix has two: rows and columns, like a table. An array can have three or more: rows, columns and layers, like a stack of tables of the same size.
@@ -127,6 +175,16 @@ To pick a value you give one position for each dimension: one for a vector, a ro
 dim() tells you the size of each dimension, and nrow() and ncol() give the number of rows and columns.
 
 A data frame also has rows and columns, so dim() works on it too, even though it is built differently from a matrix."#;
+
+const DEFINITION_INFO: &str = r#"A datatype is the kind of a value: what it is, and so what R lets you do with it. 42 is a number, "Amsterdam" is text, and TRUE is a yes-or-no answer. Each is a different datatype.
+
+R works out the datatype by itself from how you write a value. Digits make a number, quotes make text, and TRUE or FALSE make a logical. You never have to declare it first, as some other languages ask.
+
+The datatype matters because it decides what works. You can add two numbers, but not two pieces of text, even when that text looks like a number: "5" in quotes is text, and R will refuse to add 1 to it.
+
+In R the word is used in two ways. Strictly, a datatype is the kind of single value: logical, integer, double or character. More loosely, it also covers the structures that group values, such as a vector, a list or a data frame. This page shows both.
+
+typeof() tells you the kind of the values, and class() tells you the structure."#;
 
 const DIAGRAM_INFO: &str = r#"This diagram shows how R's datatypes are built from each other.
 
@@ -215,6 +273,11 @@ pub fn Datatypes() -> Element {
                     wide: true,
                     Diagram {}
                 }
+                InfoButton {
+                    title: "What a datatype is",
+                    body: DEFINITION_INFO,
+                    label: "Definition",
+                }
             }
             Section {
                 title: "Atomic types",
@@ -229,7 +292,16 @@ pub fn Datatypes() -> Element {
             Section {
                 title: "Data structures",
                 info: STRUCTURES_INFO,
-                blurb: rsx! { "Built from the atomic types with attributes. class() tells them apart." },
+                blurb: rsx! {
+                    "Built from the atomic types with "
+                    InfoButton { title: "Attributes", body: ATTRIBUTES_INFO, label: "attributes" }
+                    ". "
+                    InfoButton { title: "class()", body: CLASS_INFO, label: "class()",
+                        h4 { class: "mb-2 mt-2 break-after-avoid text-lg font-semibold", "Examples" }
+                        ExampleList { list: CLASS_EXAMPLES }
+                    }
+                    " tells them apart."
+                },
                 items: STRUCTURES,
             }
         }
@@ -289,6 +361,7 @@ fn Tile(d: &'static Datatype) -> Element {
                 div { class: "mt-auto flex flex-wrap gap-x-4 gap-y-1",
                     ExamplesLink { name: d.name }
                     WhenToUseLink { name: d.name }
+                    ConversionLink { name: d.name }
                 }
             }
         }

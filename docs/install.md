@@ -117,10 +117,19 @@ is missing. The app uses the system's own package manager:
 | RHEL, Rocky, Alma | `dnf install R` from EPEL (CRB on) | Posit's newest RHEL 9 `.rpm` | your password (pkexec) |
 | openSUSE | `zypper install R-base` | a link to Posit's page: no openSUSE build any more | your password (pkexec) |
 | Arch | `pacman -Syu r` - this also updates the rest of the system, as Arch requires | a link to the AUR: pacman cannot install from it | your password (pkexec) |
-| NixOS | `nix profile install nixpkgs#R` | `nix profile install nixpkgs#rstudio` | nothing (your own profile) |
+| NixOS | `nix profile install nixpkgs#R` | `nix profile install nixpkgs#rstudio-server`, download only (see below) | nothing (your own profile) |
 
 On Linux the password dialog comes from your desktop's polkit agent; a
 system without pkexec shows the command to run in a terminal instead.
+**RStudio on NixOS:** the app installs RStudio Server, not the desktop app.
+nixpkgs marks the desktop app's Electron as insecure and has no ready-made
+copy of it, while RStudio Server is prebuilt and needs no root and no change
+to `configuration.nix`. **Start RStudio** runs it as you, on
+`http://127.0.0.1:8787` only, and opens it in a new browser tab: the same
+RStudio, in the browser instead of its own window. It skips RStudio's login
+page, which is safe because nothing off this computer can reach it. Its
+files are kept in `~/.local/share/r/rstudio-server`.
+
 Windows needs winget (*App Installer*, part of Windows 10 1809 and later
 and of Windows 11). The page shows the installer's output while it runs.
 

@@ -72,13 +72,19 @@ pub fn InstallPanel(#[props(default)] on_done: EventHandler<()>) -> Element {
             for p in s.programs.iter().cloned() {
                 ProgramRow {
                     key: "{p.id.clone().unwrap_or_default()}",
+                    failed: s
+                        .job
+                        .as_ref()
+                        .is_some_and(|j| {
+                            j.program == p.id && j.state.as_deref() == Some("failed")
+                        }),
                     p,
                     busy,
                     brings_r: r_missing,
-                    on_start: move |id: String| {
+                    on_start: move |(id, compile): (String, bool)| {
                         start_error.set(None);
                         spawn(async move {
-                            match install::start(&id).await {
+                            match install::start(&id, compile).await {
                                 Ok(()) => {
                                     watching.set(true);
                                     status.restart();
@@ -100,7 +106,14 @@ pub fn InstallPanel(#[props(default)] on_done: EventHandler<()>) -> Element {
 }
 
 #[component]
-fn ProgramRow(p: Program, busy: bool, brings_r: bool, on_start: EventHandler<String>) -> Element {
+fn ProgramRow(
+    p: Program,
+    busy: bool,
+    brings_r: bool,
+    /// The last job was this program's, and it failed: offer the fallback.
+    failed: bool,
+    on_start: EventHandler<(String, bool)>,
+) -> Element {
     let id = p.id.clone().unwrap_or_default();
     let name = p.name.clone().unwrap_or_else(|| id.clone());
     let plan = p.plan.clone();
@@ -133,7 +146,7 @@ fn ProgramRow(p: Program, busy: bool, brings_r: bool, on_start: EventHandler<Str
                     disabled: busy,
                     onclick: {
                         let id = id.clone();
-                        move |_| on_start.call(id.clone())
+                        move |_| on_start.call((id.clone(), false))
                     },
                     "{label}"
                 }
@@ -152,6 +165,34 @@ fn ProgramRow(p: Program, busy: bool, brings_r: bool, on_start: EventHandler<Str
                             rel: "noopener noreferrer",
                             {plan.as_ref().and_then(|pl| pl.label.clone()).unwrap_or_else(|| format!("Download {name}"))}
                         }
+                    }
+                }
+            }
+        }
+        if failed && p.installed != Some(true) {
+            if let Some(f) = plan.as_ref().and_then(|pl| pl.fallback.clone()) {
+                div { class: "flex flex-col gap-2 rounded bg-base-200 p-3",
+                    p { class: "text-sm",
+                        "{f.why.clone().unwrap_or_default()} "
+                        if let Some(url) = f.url.clone() {
+                            a {
+                                class: "link link-primary",
+                                href: "{url}",
+                                target: "_blank",
+                                rel: "noopener noreferrer",
+                                "{f.label.clone().unwrap_or_default()}"
+                            }
+                        }
+                    }
+                    p { class: "text-sm text-warning", "{f.warning.clone().unwrap_or_default()}" }
+                    button {
+                        class: "btn btn-warning btn-sm self-start",
+                        disabled: busy,
+                        onclick: {
+                            let id = id.clone();
+                            move |_| on_start.call((id.clone(), true))
+                        },
+                        "{f.button.clone().unwrap_or_default()}"
                     }
                 }
             }
