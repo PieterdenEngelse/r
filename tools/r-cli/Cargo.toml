@@ -1,0 +1,13 @@
+[package]
+name = "r-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "r from a terminal: prints the settings the backend would run with"
+
+[[bin]]
+name = "r-cli"
+path = "src/main.rs"
+
+[dependencies]
+r-backend = { path = "../../backend" }

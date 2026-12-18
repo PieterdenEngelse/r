@@ -1,0 +1,46 @@
+[workspace]
+# Same shape as ldap and glpi-inv: a backend, a Dioxus frontend under
+# frontend/, and a CLI under tools/.
+members = [
+    "backend",
+    "frontend/fro",
+    "tools/r-cli",
+]
+# `cargo build` at the root builds the backend only. The frontend is a wasm
+# target and is built by `dx`, which the Justfile drives.
+default-members = ["backend"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["pde"]
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+
+# Kept small: this box has 7.6 GB.
+[profile.dev]
+opt-level = 0
+debug = 1
+split-debuginfo = "packed"
+incremental = false
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+# What `just deploy` builds: release, but fast to rebuild.
+[profile.deploy]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+incremental = true

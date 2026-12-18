@@ -1,0 +1,20 @@
+# User unit: install to ~/.config/systemd/user/ (`just install-service`).
+# Settings go in ~/.config/r/env (chmod 600), generated with
+#   r-backend print-env-template > ~/.config/r/env
+#
+# ExecStart points at the installed copy `just deploy` makes, never into
+# target/, which `cargo clean` deletes.
+[Unit]
+Description=r backend (loopback only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/r/env
+ExecStart=%h/.local/lib/r/r-backend
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

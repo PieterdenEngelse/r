@@ -1,0 +1,93 @@
+//! Every setting this app reads, in one registry.
+//!
+//! Same rule as ldap and glpi-inv: nothing reads an `R_APP_*` variable with
+//! `env::var` directly - it goes through [`var`], so this table is the
+//! complete list and an env template can be generated from it. A test
+//! enforces that.
+
+/// One environment setting.
+pub struct Setting {
+    pub name: &'static str,
+    pub default: Option<&'static str>,
+    pub help: &'static str,
+}
+
+pub const SETTINGS: &[Setting] = &[
+    Setting {
+        name: "R_APP_LISTEN",
+        default: Some("127.0.0.1:3400"),
+        help: "Address the backend listens on. Loopback by default.",
+    },
+    Setting {
+        name: "R_APP_STATIC_DIR",
+        default: None,
+        help: "Directory holding the built web bundle (index.html). Unset: web/ beside the program, where `just deploy` puts it; without one there, API only.",
+    },
+];
+
+/// The value of a registered setting: the environment, else its default.
+///
+/// Panics on an unregistered name - that is a programming error, and the
+/// point of the registry is that it cannot happen quietly.
+pub fn var(name: &str) -> Option<String> {
+    let s = SETTINGS
+        .iter()
+        .find(|s| s.name == name)
+        .unwrap_or_else(|| panic!("setting {name} is not registered in settings.rs"));
+    match std::env::var(name) {
+        Ok(v) if !v.is_empty() => Some(v),
+        _ => s.default.map(str::to_string),
+    }
+}
+
+/// An env file listing every setting, commented with its help text.
+pub fn env_template() -> String {
+    let mut out = String::new();
+    for s in SETTINGS {
+        out.push_str(&format!("# {}\n", s.help));
+        match s.default {
+            Some(d) => out.push_str(&format!("#{}={d}\n\n", s.name)),
+            None => out.push_str(&format!("{}=\n\n", s.name)),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// No source file reads an R_APP_ variable behind the registry's back.
+    #[test]
+    fn no_stray_env_reads() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
+        let needle = ["env::var(\"", "R_APP"].concat();
+        let mut stack = vec![std::path::PathBuf::from(dir)];
+        while let Some(p) = stack.pop() {
+            for e in std::fs::read_dir(&p).unwrap() {
+                let path = e.unwrap().path();
+                if path.is_dir() {
+                    stack.push(path);
+                } else if path.extension().is_some_and(|x| x == "rs") {
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    assert!(
+                        !text.contains(&needle),
+                        "{} reads an R_APP_ variable directly; use settings::var",
+                        path.display()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn names_are_unique() {
+        for (i, a) in SETTINGS.iter().enumerate() {
+            assert!(
+                SETTINGS[i + 1..].iter().all(|b| b.name != a.name),
+                "{} registered twice",
+                a.name
+            );
+        }
+    }
+}

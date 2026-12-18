@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* Scan only the Rust sources for class names: Tailwind walking a large tree
+   is what runs Node out of memory on this box. Relative to this file. */
+@source "../../src/**/*.rs";
+
+/* Dark by default, light by explicit choice. Use daisyUI's semantic tokens
+   (base-100/200/300, base-content, primary) rather than fixed greys, so both
+   themes stay legible. */
+@plugin "daisyui" {
+  themes: dark --default, light;
+}
+
+/* Font-size floor: 18px (1.125rem) for everything in the app - it teaches
+   R beginners and is read, not scanned. text-xs, text-sm and text-base all
+   resolve to the floor; text-lg and up keep Tailwind's scale, so headings
+   use text-xl or bigger to stand out. */
+@theme {
+  --text-xs: 1.125rem;
+  --text-xs--line-height: calc(1.75 / 1.125);
+  --text-sm: 1.125rem;
+  --text-sm--line-height: calc(1.75 / 1.125);
+  --text-base: 1.125rem;
+  --text-base--line-height: calc(1.75 / 1.125);
+}
+
+body {
+  font-size: 1.125rem;
+}
+
+/* daisyUI parts with a fixed size of their own. Unlayered, so these win
+   over daisyUI's layered rules, size variants (-sm, -xs) included. */
+.btn {
+  --fontsize: 1.125rem;
+}
+
+.card-body,
+.badge,
+.kbd,
+.tab,
+.list,
+.table,
+.table :where(thead, tfoot),
+.stat-title {
+  font-size: 1.125rem;
+}
+
+.card {
+  --cardtitle-fs: 1.25rem;
+}
+
+/* A badge or key is sized for 14px text; let it grow with the floor. */
+.badge,
+.kbd {
+  height: auto;
+  min-height: var(--size);
+  padding-block: 0.125rem;
+}
