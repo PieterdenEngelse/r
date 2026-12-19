@@ -70,7 +70,7 @@
       cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
         inherit src;
         name = "r-app-${version}";
-        hash = "sha256-jjjv9Om4Mg/3pNagmuT57ZySnpmLIAWgiL5xr8bWcDg=";
+        hash = "sha256-EfXzjYmpp5+HME1jIpJk7Br/mtkE6GWPH78yhRy0Z7g=";
       };
 
       fx = fenix.packages.${system};
