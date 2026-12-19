@@ -5,11 +5,14 @@
 //! (CLAUDE.md: tiles and other info
 //! texts never do). Every output here is what R really prints; check it in
 //! R after changing an example.
-use crate::components::InfoModal;
+use crate::components::{InfoButton, InfoModal};
 use dioxus::prelude::*;
 
 /// A plain sentence, the code, and what R prints ("" when it prints
 /// nothing). Tuples, so each list is a constant.
+/// An explanation of one example: (the example's sentence, the text).
+pub(crate) type ExampleNote = (&'static str, &'static str);
+
 pub(crate) type Example = (&'static str, &'static str, &'static str);
 
 fn examples(name: &str) -> Option<&'static [Example]> {
@@ -213,9 +216,14 @@ pub fn ExamplesLink(name: &'static str) -> Element {
 /// Worked examples, each a sentence, the code, and what R prints - also
 /// used by the Conversion modals (conversion.rs).
 /// `boards` draws each example in its own bordered box, for laying them
-/// side by side in a grid.
+/// side by side in a grid. `notes` gives an example an info button that
+/// explains it, keyed by the example's sentence.
 #[component]
-pub(crate) fn ExampleList(list: &'static [Example], #[props(default)] boards: bool) -> Element {
+pub(crate) fn ExampleList(
+    list: &'static [Example],
+    #[props(default)] boards: bool,
+    #[props(default)] notes: &'static [ExampleNote],
+) -> Element {
     let item = if boards {
         "break-inside-avoid rounded-box border border-base-300 p-4"
     } else {
@@ -224,7 +232,16 @@ pub(crate) fn ExampleList(list: &'static [Example], #[props(default)] boards: bo
     rsx! {
         for (i , (says , code , output)) in list.iter().enumerate() {
             div { key: "{i}", class: item,
-                p { class: "mb-1 text-sm", "{says}" }
+                // The note's button sits inline, right after the sentence's
+                // last word, not pushed to the box's far edge.
+                p { class: "mb-1 text-sm",
+                    "{says}"
+                    if let Some((_, note)) = notes.iter().find(|(s, _)| s == says) {
+                        span { class: "ml-2 inline-block align-middle",
+                            InfoButton { title: "{says}", body: *note }
+                        }
+                    }
+                }
                 pre { class: "overflow-x-auto rounded bg-base-200 px-3 py-2 font-mono text-xs",
                     code { "{code}" }
                 }

@@ -60,6 +60,17 @@ gate-rust: gate
     cargo clippy --all-targets -- -D warnings
     cargo clippy -p r-frontend --target wasm32-unknown-unknown -- -D warnings
 
+# Redraw the picture of every Graphics example (frontend/fro/assets/graphics/
+# *.R -> *.png) with real R, ggplot2, the tidyverse, hexbin and quantreg. Fails if an example
+# prints, warns or gives a message. Needs network the first time.
+graphics-images:
+    nix shell --impure --expr 'with import (builtins.getFlake "nixpkgs") {}; rWrapper.override { packages = with rPackages; [ ggplot2 tidyverse hexbin quantreg sf ]; }' --command Rscript --vanilla scripts/graphics-images.R
+
+# Redraw the pictures of the geom_ examples (pages/geoms.rs) from their .R
+# files in frontend/fro/assets/geoms, with real R.
+geom-images:
+    nix shell --impure --expr 'with import (builtins.getFlake "nixpkgs") {}; rWrapper.override { packages = with rPackages; [ ggplot2 sf hexbin ]; }' --command Rscript --vanilla scripts/geom-images.R
+
 # Install binary + bundle to ~/.local/lib/r and restart the user service.
 # A copy, not a symlink into target/, so `just clean` cannot reach what runs.
 # The bundle lands in web/ beside the binary, where config.rs looks for it.

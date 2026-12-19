@@ -13,8 +13,12 @@ pub fn Header() -> Element {
                 Link { class: "text-xl font-semibold", to: Route::Home {}, "R" }
                 nav { class: "ml-6 flex gap-4",
                     Link { class: "link link-hover", to: Route::Datatypes {}, "Datatypes" }
+                    Link { class: "link link-hover", to: Route::Operators {}, "Operators" }
+                    Link { class: "link link-hover", to: Route::Dates {}, "Dates" }
                     Link { class: "link link-hover", to: Route::Rules {}, "Rules" }
                     Link { class: "link link-hover", to: Route::Functions {}, "Functions" }
+                    Link { class: "link link-hover", to: Route::Graphics {}, "Graphics" }
+                    Link { class: "link link-hover", to: Route::Statistics {}, "Statistics" }
                     Link { class: "link link-hover", to: Route::Rstudio {}, "Rstudio" }
                 }
             }

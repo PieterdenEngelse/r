@@ -36,6 +36,7 @@ nix develop --command just --list
 | `just dist` | every installer into `dist/out/` (`dist-linux`: .deb .rpm Arch tarball; `dist-windows`: .zip; the .msi is built from it on Windows by `scripts\build-msi.ps1`) - see `docs/install.md` |
 | `just test-install [distro]` | the Linux installers in containers with systemd (app on :3492) |
 | `just test-windows` | the zip and MSI under Wine (app on :3494) |
+| `just graphics-images` | redraw the Graphics examples' pictures from their .R files, with real R |
 | `just test-r-install [distro]` | the Rstudio page's Install R / RStudio, for real, per distribution (:3493) |
 
 `cargo build` at the root builds **only** the backend (`default-members`).
@@ -79,7 +80,15 @@ The flake sees only files git knows - `git add -N` a new source file.
   "Conversion" text (`pages/conversion.rs`) and the class() modal
   (`CLASS_EXAMPLES`, pde 2026-12-18), and the Functions page's
   "Formals and body" card and each Functions tile's "Examples in R code"
-  (`pages/functions.rs`, pde 2026-12-18) - code plus
+  (`pages/functions.rs`, pde 2026-12-18), and every Graphics tile's
+  "Example in R code" (`pages/graphics_examples.rs`, pde 2026-12-19:
+  code plus the picture R draws; the code is `assets/graphics/*.R`, the
+  pictures are redrawn by `just graphics-images`), and the Dataset page's
+  "Make a variable of the Dataset" page (`pages/dataset.rs`, pde
+  2026-12-19, pde's own text), and each geom_ function's modal in the
+  ggplot2 "geom_ layer" modal (`pages/geoms.rs`, pde 2026-12-19: code
+  plus the picture R draws; the code is `assets/geoms/*.R`, the pictures
+  are redrawn by `just geom-images`) - code plus
   what R prints, every output checked against real R (`nix shell nixpkgs#R`). Leave out rare things (complex, raw) rather than
   explain them. Tiles stay one short sentence; modals explain fully - what
   it is, why you would use it, how, and the usual beginner mistakes

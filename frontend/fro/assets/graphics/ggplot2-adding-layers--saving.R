@@ -1,0 +1,4 @@
+library(ggplot2)
+p <- ggplot(mtcars, aes(x = wt, y = mpg)) + geom_point()
+p
+ggsave("cars.png", p, width = 6, height = 4)

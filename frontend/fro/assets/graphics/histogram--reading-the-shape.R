@@ -1,0 +1,1 @@
+hist(airquality$Ozone)

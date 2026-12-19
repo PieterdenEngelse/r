@@ -1,0 +1,1 @@
+stripchart(airquality$Temp)
