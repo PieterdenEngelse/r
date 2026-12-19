@@ -2185,7 +2185,7 @@ dependencies = [
 
 [[package]]
 name = "r-backend"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -2202,7 +2202,7 @@ dependencies = [
 
 [[package]]
 name = "r-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "r-backend",
 ]
@@ -2221,7 +2221,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "r-frontend"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dioxus",
  "dioxus-router",

@@ -59,7 +59,9 @@ link ("manual"). RStudio's job runs R's script first when R is missing.
 Linux scripts run under `pkexec sh -c` (the setuid wrapper
 `/run/wrappers/bin/pkexec` first, for NixOS) unless already root; NixOS
 uses `nix profile install` (no root); Windows runs `winget` directly
-(CREATE_NO_WINDOW), the installers raise UAC themselves. One job at a
+(CREATE_NO_WINDOW), the installers raise UAC themselves. winget.exe is looked up
+in `%LOCALAPPDATA%\Microsoft\WindowsApps` too (`winget_exe`): the copy the
+MSI starts has only the machine's PATH, which lacks that folder. One job at a
 time, output kept in memory (last 400 lines), polled by the page every 2 s.
 
 Program lookup (`install::find_program`, also used by the RStudio start

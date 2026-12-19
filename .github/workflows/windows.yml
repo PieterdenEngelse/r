@@ -18,6 +18,10 @@ on:
     tags: ['v*']
   pull_request:
     paths:
+      - 'backend/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'flake.nix'
       - 'dist/windows/**'
       - 'scripts/build-msi.ps1'
       - 'scripts/test-msi.ps1'
@@ -29,6 +33,17 @@ permissions:
   contents: read
 
 jobs:
+  # The backend's unit tests, on Windows too: some code is Windows-only.
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked -p r-backend
+
   zip:
     runs-on: ubuntu-latest
     outputs:
@@ -89,7 +104,7 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: [zip, msi]
+    needs: [test, zip, msi]
     runs-on: ubuntu-latest
     permissions:
       contents: write
