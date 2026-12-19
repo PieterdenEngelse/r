@@ -21,8 +21,8 @@ The installers are on the
 | Arch | `r-app-<version>-1-x86_64.pkg.tar.zst` | all users, each one turns it on |
 | NixOS | nothing to download: the flake in this repository | all users, or one user with Home Manager |
 | any Linux with systemd | `r-app-<version>-x86_64-linux.tar.gz` | one user, no root needed |
-| Windows 10, 11 | `r-<version>-x64.msi` | every user, starts at logon |
-| Windows, without installing | `r-<version>-windows-x64.zip` | one user |
+| Windows 10, 11 | [r-x64.msi](https://github.com/PieterdenEngelse/r/releases/latest/download/r-x64.msi) | every user, starts at logon |
+| Windows, without installing | [r-windows-x64.zip](https://github.com/PieterdenEngelse/r/releases/latest/download/r-windows-x64.zip) | one user |
 
 ### Debian, Ubuntu
 
@@ -123,17 +123,23 @@ single static binary, so it runs on any distribution.
 
 ### Windows
 
-Run `r-<version>-x64.msi` as an administrator. The wizard shows the
-licence and asks where to install (`C:\Program Files\r\` by default). The
+**Download: [r-x64.msi](https://github.com/PieterdenEngelse/r/releases/latest/download/r-x64.msi)** (always the latest version)
+
+Run it; Windows asks for an administrator's approval. The installer is not
+signed yet, so Windows may warn about an unknown publisher: choose **More
+info → Run anyway**. If Smart App Control is on, Windows may block it
+altogether. The wizard shows the licence and asks where to install
+(`C:\Program Files\r-app\` by default). The
 app then starts and opens its page in your browser. From then on it starts
 without a window for every user at logon. To open the page later, use
-**Start menu → r → R**.
+**Start menu → r-app → R**.
 
-To upgrade, run the newer MSI. To remove it, go to **Settings → Apps**.
+To upgrade, download it again and run it. To remove it, go to **Settings → Apps**.
 To install without the wizard:
-`msiexec /i r-<version>-x64.msi /qn [INSTALLFOLDER=D:\Apps\r\]`.
+`msiexec /i r-x64.msi /qn [INSTALLFOLDER=D:\Apps\r\]`.
 
-**Without installing:** unzip `r-<version>-windows-x64.zip` anywhere and
+**Without installing:** unzip
+[r-windows-x64.zip](https://github.com/PieterdenEngelse/r/releases/latest/download/r-windows-x64.zip) anywhere and
 start `r-backend.exe`. It opens the page.
 
 ## Settings

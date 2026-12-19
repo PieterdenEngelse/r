@@ -36,8 +36,16 @@ Differences from ldap:
 - The MSI uses WiX's standard `WixUI_InstallDir` (licence page:
   `dist/windows/License.rtf`) instead of ldap's custom wizard, and has no
   optional components. Its UpgradeCode is r's own, fixed forever.
-- No VM test of the NixOS module yet, no GitHub workflow / release recipe
-  (the repo has no remote).
+- The MSI installs in `Program Files\r-app` and Start menu folder `r-app`,
+  never `r`: Windows ignores case, and R itself installs in
+  `Program Files\R` and Start menu folder `R`.
+- `.github/workflows/windows.yml` (from ldap's): zip on ubuntu, MSI on
+  windows, `scripts/test-msi.ps1` (silent install, upgrade, uninstall on
+  the runner; not for a PC in use). A `v*` tag attaches the Windows files to
+  a draft release; publish it by hand. The README's Windows links are
+  `releases/latest/download/r-x64.msi` and `r-windows-x64.zip`, so every
+  published release must carry both.
+- No VM test of the NixOS module yet, no release recipe for the Linux files.
 - **No sandboxing on any unit** (`NoNewPrivileges` and friends): "Install
   R" runs pkexec from inside the unit, and a setuid program inherits the
   unit's restrictions (seen with nixdash's pkexec).

@@ -35,7 +35,7 @@ if ! not_serving; then echo "127.0.0.1:$port is in use here" >&2; exit 1; fi
 wineboot -i >/dev/null 2>&1
 appdata=$(winpath APPDATA)
 localappdata=$(winpath LOCALAPPDATA)
-pf="$WINEPREFIX/drive_c/Program Files/r"
+pf="$WINEPREFIX/drive_c/Program Files/r-app"
 run_key='HKLM\Software\Microsoft\Windows\CurrentVersion\Run'
 
 echo "== zip"
