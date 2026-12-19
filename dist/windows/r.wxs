@@ -12,8 +12,10 @@
   cannot. So it starts at every user's logon from the HKLM Run key,
   windowless, and keeps its settings in %APPDATA%\r\env.
 
-  The folder is the user's choice (default C:\Program Files\r); an upgrade
-  or repair finds it again in HKLM\Software\r-app\r.
+  The folder is the user's choice (default C:\Program Files\r-app - not \r:
+  Windows ignores case, and R itself installs in C:\Program Files\R and the
+  Start menu folder R); an upgrade or repair finds it again in
+  HKLM\Software\r-app\r.
 
   UpgradeCode is fixed forever: it makes a newer MSI replace an older one.
 -->
@@ -39,12 +41,12 @@
                  Condition="PREVIOUSFOLDER AND NOT INSTALLFOLDER" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="r">
+      <Directory Id="INSTALLFOLDER" Name="r-app">
         <Directory Id="WEBFOLDER" Name="web" />
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
-      <Directory Id="MENUFOLDER" Name="r" />
+      <Directory Id="MENUFOLDER" Name="r-app" />
     </StandardDirectory>
 
     <DirectoryRef Id="INSTALLFOLDER">

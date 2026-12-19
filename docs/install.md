@@ -88,12 +88,12 @@ with the same options. `settings` refuses any name containing `PASSWORD` or
 ## Windows
 
 Run `r-<version>-x64.msi` (administrator). Its wizard shows the licence,
-asks where to install - `C:\Program Files\r\` unless you change it; an
+asks where to install - `C:\Program Files\r-app\` unless you change it; an
 upgrade offers the folder used before - and installs. It starts the app
 right away and opens its page in your browser, and from then on starts it
 for every user at logon, without a window. The app has no window of its
 own; starting `r-backend.exe` again opens the page of the copy already
-running. **Start menu → r → R** opens the page. Upgrade: run the newer
+running. **Start menu → r-app → R** opens the page. Upgrade: run the newer
 MSI. Remove: *Settings → Apps*.
 
 Unattended: `msiexec /i r-<version>-x64.msi /qn [INSTALLFOLDER=D:\Apps\r\]`.
