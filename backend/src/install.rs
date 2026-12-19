@@ -406,13 +406,37 @@ fn pkexec() -> Option<PathBuf> {
     find_program("pkexec")
 }
 
+/// winget.exe. A bare "winget" is not enough: it sits in a folder that only
+/// the user's own PATH names, and the copy of the app the MSI starts has
+/// just the machine's PATH (2026-12-19: "program not found" on the first
+/// real install). So that folder is searched too.
+fn winget_exe() -> Option<PathBuf> {
+    let path_dirs = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).collect::<Vec<_>>())
+        .unwrap_or_default();
+    let local = std::env::var_os("LOCALAPPDATA")
+        .map(|l| PathBuf::from(l).join("Microsoft").join("WindowsApps"));
+    first_winget(path_dirs.into_iter().chain(local))
+}
+
+/// The first of `dirs` holding winget.exe. Not `is_file`: winget.exe is an
+/// app execution alias, a link that cannot be followed like a normal one.
+fn first_winget(dirs: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
+    dirs.map(|d| d.join("winget.exe"))
+        .find(|p| p.symlink_metadata().is_ok())
+}
+
 /// The command line for one step.
 fn step_command(script: &str, admin: bool) -> Result<tokio::process::Command, String> {
     if cfg!(windows) {
         // winget and its arguments: no shell involved.
-        let mut parts = script.split_whitespace();
-        let mut c = tokio::process::Command::new(parts.next().unwrap_or("winget"));
-        c.args(parts);
+        let Some(exe) = winget_exe() else {
+            return Err(format!(
+                "Windows' own installer program, winget, is not on this computer. Install \"App Installer\" from the Microsoft Store and try again, or install by hand: R from {CRAN_PAGE} and RStudio from {POSIT_PAGE}"
+            ));
+        };
+        let mut c = tokio::process::Command::new(exe);
+        c.args(script.split_whitespace().skip(1));
         #[cfg(windows)]
         {
             // No console window flashing up from the windowless app.
@@ -723,6 +747,24 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn winget_found_beyond_the_path() {
+        let base = std::env::temp_dir().join(format!("r-winget-test-{}", std::process::id()));
+        let (empty, apps) = (base.join("empty"), base.join("WindowsApps"));
+        std::fs::create_dir_all(&empty).unwrap();
+        std::fs::create_dir_all(&apps).unwrap();
+        assert_eq!(
+            first_winget([empty.clone(), apps.clone()].into_iter()),
+            None
+        );
+        std::fs::write(apps.join("winget.exe"), "").unwrap();
+        assert_eq!(
+            first_winget([empty, apps.clone()].into_iter()),
+            Some(apps.join("winget.exe"))
+        );
+        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]
