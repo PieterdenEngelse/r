@@ -69,7 +69,7 @@ flake that holds your system configuration:
 
 ```nix
 {
-  inputs.r.url = "github:PieterdenEngelse/r/main";
+  inputs.r.url = "github:PieterdenEngelse/r";
 
   outputs = { nixpkgs, r, ... }: {
     nixosConfigurations.<your-host> = nixpkgs.lib.nixosSystem {
@@ -99,7 +99,7 @@ To install it for **one user** with Home Manager, use
 the page until you press Ctrl+C:
 
 ```sh
-nix run github:PieterdenEngelse/r/main
+nix run github:PieterdenEngelse/r
 ```
 
 `settings` refuses any name that contains `PASSWORD` or `SECRET`, because
